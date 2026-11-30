@@ -246,18 +246,12 @@ import * as THREE from 'three';
                     g.lineTo(w * 0.7, h * 0.78);
                     g.stroke();
                 } else if (label === 'meta') {
-                    const cx = w * 0.5, cy = h * 0.5, r = 34;
                     g.strokeStyle = '#62a9ff';
-                    g.lineWidth = 16;
-                    g.lineCap = 'round';
+                    g.lineWidth = 8;
                     g.beginPath();
-                    g.moveTo(cx, cy);
-                    g.bezierCurveTo(cx - r * 0.3, cy - r * 1.5, cx - r * 1.9, cy - r * 1.5, cx - r * 1.9, cy);
-                    g.bezierCurveTo(cx - r * 1.9, cy + r * 1.5, cx - r * 0.3, cy + r * 1.5, cx, cy);
-                    g.bezierCurveTo(cx + r * 0.3, cy - r * 1.5, cx + r * 1.9, cy - r * 1.5, cx + r * 1.9, cy);
-                    g.bezierCurveTo(cx + r * 1.9, cy + r * 1.5, cx + r * 0.3, cy + r * 1.5, cx, cy);
+                    g.ellipse(w * 0.23, h * 0.47, 22, 34, -0.25, 0, Math.PI * 2);
                     g.stroke();
-                } else if (label === 'nvidia') {
+                }  else if (label === 'nvidia') {
                     g.fillStyle = '#8bd34b';
                     g.fillRect(w * 0.16, h * 0.34, 18, 72);
                 } else if (label === 'apple') {
