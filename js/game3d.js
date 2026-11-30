@@ -95,15 +95,15 @@ import * as THREE from 'three';
         },
         {
             name: 'Afternoon',
-            // High, strong midday sun — crisp, slightly bleached daylight, near-white light.
-            skyTop: '#3f7bb5', skyMid: '#9cc0d8', horizon: '#e4ead8',
-            fog: '#9ba8ac', background: '#6f94b3',
-            hemi: '#f2f6f4', groundLight: '#54544c', sunlight: '#fff6e0',
-            sunIntensity: 1.85, buildingTint: '#a3a9a4', road: '#737b7f',
-            curb: '#8d9089', sheen: '#b8ad8c', windowGlow: 0.04,
-            lampGlow: 0.02, stars: false, solarX: 0.74, solarY: 0.26,
-            solarColor: '#fffaea', solarRadius: 46,
-            fogNear: 24, fogFar: 68
+            // Clear, naturally bright daylight — believable sky, not candy blue.
+            skyTop: '#4a76a0', skyMid: '#8eacc0', horizon: '#d7c79a',
+            fog: '#95a0a6', background: '#7a95a8',
+            hemi: '#e0e8ec', groundLight: '#4f4e47', sunlight: '#f6e9c4',
+            sunIntensity: 1.7, buildingTint: '#979c93', road: '#6e767c',
+            curb: '#86877f', sheen: '#ac9c76', windowGlow: 0.06,
+            lampGlow: 0.03, stars: false, solarX: 0.78, solarY: 0.35,
+            solarColor: '#faf0ce', solarRadius: 52,
+            fogNear: 22, fogFar: 64
         },
         {
             name: 'Evening',
