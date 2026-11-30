@@ -223,15 +223,15 @@ import * as THREE from 'three';
                 const styles = {
                     amazon: '#f5f5f2', meta: '#62a9ff', nvidia: '#8bd34b',
                     openai: '#f3f5f7', netflix: '#e34b50', github: '#f0f0ed',
-                    microsoft: '#f0f0ed'
+                    apple: '#f0f0ed'
                 };
                 const displayNames = {
                     amazon: 'amazon', meta: 'Meta', nvidia: 'NVIDIA',
-                    openai: 'OpenAI', netflix: 'Netflix', microsoft: 'Microsoft'
+                    openai: 'OpenAI', netflix: 'Netflix', apple: 'Apple'
                 };
                 g.fillStyle = styles[label] || '#f3f5f7';
-                const display = displayNames[label] || name;
-                g.fillText(display, w / 2, h * 0.47, w * 0.9);
+                const display = label === 'apple' ? '' : (displayNames[label] || name);
+                if (display) g.fillText(display, w / 2, h * 0.47, w * 0.9);
                 if (label === 'amazon') {
                     g.strokeStyle = '#f2a34a';
                     g.lineWidth = 11;
@@ -246,14 +246,44 @@ import * as THREE from 'three';
                     g.lineTo(w * 0.7, h * 0.78);
                     g.stroke();
                 } else if (label === 'meta') {
+                    const cx = w * 0.5, cy = h * 0.5, r = 34;
                     g.strokeStyle = '#62a9ff';
-                    g.lineWidth = 8;
+                    g.lineWidth = 16;
+                    g.lineCap = 'round';
                     g.beginPath();
-                    g.ellipse(w * 0.23, h * 0.47, 22, 34, -0.25, 0, Math.PI * 2);
+                    g.moveTo(cx, cy);
+                    g.bezierCurveTo(cx - r * 0.3, cy - r * 1.5, cx - r * 1.9, cy - r * 1.5, cx - r * 1.9, cy);
+                    g.bezierCurveTo(cx - r * 1.9, cy + r * 1.5, cx - r * 0.3, cy + r * 1.5, cx, cy);
+                    g.bezierCurveTo(cx + r * 0.3, cy - r * 1.5, cx + r * 1.9, cy - r * 1.5, cx + r * 1.9, cy);
+                    g.bezierCurveTo(cx + r * 1.9, cy + r * 1.5, cx + r * 0.3, cy + r * 1.5, cx, cy);
                     g.stroke();
                 } else if (label === 'nvidia') {
                     g.fillStyle = '#8bd34b';
                     g.fillRect(w * 0.16, h * 0.34, 18, 72);
+                } else if (label === 'apple') {
+                    const ax = w / 2, ay = h * 0.52, s = 90;
+                    g.fillStyle = '#f0f0ed';
+                    g.beginPath();
+                    g.moveTo(ax, ay - s * 0.62);
+                    g.bezierCurveTo(ax + s * 0.5, ay - s * 0.9, ax + s * 0.95, ay - s * 0.55, ax + s * 0.95, ay);
+                    g.bezierCurveTo(ax + s * 0.95, ay + s * 0.75, ax + s * 0.55, ay + s * 1.1, ax + s * 0.25, ay + s * 1.1);
+                    g.bezierCurveTo(ax + s * 0.05, ay + s * 1.1, ax - s * 0.05, ay + s * 1.1, ax - s * 0.25, ay + s * 1.1);
+                    g.bezierCurveTo(ax - s * 0.55, ay + s * 1.1, ax - s * 0.95, ay + s * 0.75, ax - s * 0.95, ay);
+                    g.bezierCurveTo(ax - s * 0.95, ay - s * 0.55, ax - s * 0.5, ay - s * 0.9, ax, ay - s * 0.62);
+                    g.closePath();
+                    g.fill();
+                    // bite
+                    g.save();
+                    g.globalCompositeOperation = 'destination-out';
+                    g.beginPath();
+                    g.arc(ax + s * 0.8, ay - s * 0.05, s * 0.28, 0, Math.PI * 2);
+                    g.fill();
+                    g.restore();
+                    // leaf
+                    g.fillStyle = '#f0f0ed';
+                    g.beginPath();
+                    g.ellipse(ax + s * 0.1, ay - s * 0.9, s * 0.18, s * 0.09, -0.6, 0, Math.PI * 2);
+                    g.fill();
                 }
             }
         }, 768, 256);
@@ -737,7 +767,7 @@ import * as THREE from 'three';
             { brand: 'nvidia', w: 3.85, h: 4.25, style: 'glass', tint: '#9ba9b0' },
             { brand: 'openai', w: 4.0, h: 4.65, style: 'concrete', tint: '#b4b7b5' },
             { brand: 'netflix', w: 3.6, h: 3.9, style: 'glass', tint: '#a2a8b2' },
-            { brand: 'microsoft', w: 4.1, h: 4.5, style: 'glass', tint: '#9daab5' }
+            { brand: 'apple', w: 3.5, h: 4.3, style: 'glass', tint: '#9daab5' }
         ];
         companies.forEach((building, i) => {
             const x = -span / 2 + (i + 0.5) * span / companies.length;
