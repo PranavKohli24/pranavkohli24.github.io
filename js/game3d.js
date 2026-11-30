@@ -95,40 +95,39 @@ import * as THREE from 'three';
         },
         {
             name: 'Afternoon',
-            // Warm, sunlit afternoon — golden-yellow cast on sky, light and ground.
-            skyTop: '#5a8aa8', skyMid: '#b7c37e', horizon: '#eccf6e',
-            fog: '#a3a088', background: '#8c9a7c',
-            hemi: '#f0e7b8', groundLight: '#52503f', sunlight: '#ffe79a',
-            sunIntensity: 1.7, buildingTint: '#a39d82', road: '#75756a',
-            curb: '#8f8a72', sheen: '#c0a665', windowGlow: 0.06,
-            lampGlow: 0.03, stars: false, solarX: 0.78, solarY: 0.35,
-            solarColor: '#ffe68a', solarRadius: 52,
-            fogNear: 22, fogFar: 64
+            // High, strong midday sun — crisp, slightly bleached daylight, near-white light.
+            skyTop: '#3f7bb5', skyMid: '#9cc0d8', horizon: '#e4ead8',
+            fog: '#9ba8ac', background: '#6f94b3',
+            hemi: '#f2f6f4', groundLight: '#54544c', sunlight: '#fff6e0',
+            sunIntensity: 1.85, buildingTint: '#a3a9a4', road: '#737b7f',
+            curb: '#8d9089', sheen: '#b8ad8c', windowGlow: 0.04,
+            lampGlow: 0.02, stars: false, solarX: 0.74, solarY: 0.26,
+            solarColor: '#fffaea', solarRadius: 46,
+            fogNear: 24, fogFar: 68
         },
         {
             name: 'Evening',
-            // Golden hour: a clearly warm sun against a cooling upper sky.
-            skyTop: '#304564', skyMid: '#82657a', horizon: '#d49868',
-            fog: '#746b78', background: '#555f74',
-            hemi: '#9c97a8', groundLight: '#33333c', sunlight: '#f0ac82',
-            sunIntensity: 1.3, buildingTint: '#878390', road: '#656b74',
-            curb: '#616670', sheen: '#a17771', windowGlow: 0.62,
-            lampGlow: 0.52, stars: false, solarX: 0.78, solarY: 0.70,
-            solarColor: '#f3a470', solarRadius: 60,
-            fogNear: 22, fogFar: 66
+            // Deep golden hour: low orange sun, warm horizon band, cooling upper sky.
+            skyTop: '#223358', skyMid: '#8c5a6c', horizon: '#dd8a52',
+            fog: '#6e5f68', background: '#4c5268',
+            hemi: '#a08f92', groundLight: '#2e2c38', sunlight: '#ff9d5e',
+            sunIntensity: 1.25, buildingTint: '#827c8a', road: '#5e636e',
+            curb: '#595e6a', sheen: '#b07a5a', windowGlow: 0.7,
+            lampGlow: 0.6, stars: false, solarX: 0.80, solarY: 0.78,
+            solarColor: '#ff9752', solarRadius: 64,
+            fogNear: 20, fogFar: 62
         },
         {
             name: 'Late Evening',
-            // Night blue with enough lit windows and lamps to stay lively
-            // without the whole scene glowing like a neon sign.
-            skyTop: '#132035', skyMid: '#28374f', horizon: '#4a5568',
-            fog: '#364355', background: '#223044',
-            hemi: '#96a2b4', groundLight: '#222838', sunlight: '#a3b7dc',
-            sunIntensity: 0.75, buildingTint: '#828b98', road: '#5f6874',
-            curb: '#4a515d', sheen: '#75808f', windowGlow: 0.72,
-            lampGlow: 0.85, stars: true, solarX: 0.82, solarY: 0.27,
-            solarColor: '#d2dcf5', solarRadius: 32,
-            fogNear: 30, fogFar: 92
+            // Early night: dark navy sky, crescent moon, more stars, strong warm window/lamp glow.
+            skyTop: '#0b1526', skyMid: '#1c2a42', horizon: '#3a4358',
+            fog: '#2a3342', background: '#182236',
+            hemi: '#7e8da4', groundLight: '#1a1e2c', sunlight: '#93a8cf',
+            sunIntensity: 0.6, buildingTint: '#767f8d', road: '#515a67',
+            curb: '#3e4552', sheen: '#656f80', windowGlow: 0.85,
+            lampGlow: 0.95, stars: true, solarX: 0.82, solarY: 0.22,
+            solarColor: '#dce4fa', solarRadius: 28,
+            fogNear: 32, fogFar: 96
         }
     ];
 
