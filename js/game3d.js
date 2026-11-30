@@ -69,6 +69,10 @@ import * as THREE from 'three';
     let roadMaterial;
     let curbMaterial;
     let roadSheenMaterial;
+    let sunSprite;
+    let sunTargetX = 0, sunTargetY = 0, sunTargetScale = 6, sunTargetOpacity = 0;
+    let sunCurX = 0, sunCurY = 0, sunCurScale = 6, sunCurOpacity = 0;
+    let lastSunTime = 0;
     let activeThemeIndex = -1;
     let buildingMaterials = [];
     let windowMaterials = [];
@@ -342,6 +346,20 @@ import * as THREE from 'three';
                 }
             }
         }, 1024, 512);
+    }
+
+    function sunGlowTexture() {
+        return makeCanvasTexture((g, w, h) => {
+            const cx = w / 2, cy = h / 2;
+            const grad = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.18, 'rgba(255,255,255,0.95)');
+            grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+            grad.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, w, h);
+        }, 256, 256);
     }
 
     function concreteTexture() {
@@ -693,6 +711,7 @@ import * as THREE from 'three';
         roadMaterial = null;
         curbMaterial = null;
         roadSheenMaterial = null;
+        sunCurOpacity = sunTargetOpacity = 0;
 
         const scale = 10 / s.LH;
         const worldWidth = s.LW * scale;
@@ -734,6 +753,15 @@ import * as THREE from 'three';
         skyMesh.renderOrder = -5;
         skyMesh.castShadow = false;
         skyMesh.receiveShadow = false;
+
+        sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: sunGlowTexture(), color: '#fff2cf', transparent: true,
+            blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+        }));
+        sunSprite.renderOrder = -3;
+        sunSprite.position.set(0, 0, -28.5);
+        environment.add(sunSprite);
+        lastSunTime = clock.getElapsedTime();
 
         const span = worldWidth * 2.9;
 
@@ -901,6 +929,17 @@ import * as THREE from 'three';
             skyMaterial.map = skyTexture(theme);
             skyMaterial.needsUpdate = true;
             if (previous) previous.dispose();
+        }
+        if (sunSprite && layout) {
+            if (theme.stars) {
+                sunTargetOpacity = 0;
+            } else {
+                sunTargetX = (theme.solarX - 0.5) * layout.worldWidth;
+                sunTargetY = 5 - theme.solarY * 10;
+                sunTargetScale = (theme.solarRadius || 50) / 18;
+                sunTargetOpacity = 1;
+                sunSprite.material.color.set(theme.solarColor || '#fff2cf');
+            }
         }
         buildingMaterials.forEach(material => material.color.set(theme.buildingTint));
         windowMaterials.forEach(material => {
@@ -1576,6 +1615,20 @@ import * as THREE from 'three';
         }
     }
 
+    function updateSun(elapsed) {
+        if (!sunSprite) return;
+        const dt = Math.max(0, Math.min(0.05, elapsed - lastSunTime));
+        lastSunTime = elapsed;
+        sunCurX = THREE.MathUtils.damp(sunCurX, sunTargetX, 2.2, dt);
+        sunCurY = THREE.MathUtils.damp(sunCurY, sunTargetY, 2.2, dt);
+        sunCurScale = THREE.MathUtils.damp(sunCurScale, sunTargetScale, 2.2, dt);
+        sunCurOpacity = THREE.MathUtils.damp(sunCurOpacity, sunTargetOpacity, 3, dt);
+        sunSprite.position.set(sunCurX, sunCurY, -28.5);
+        sunSprite.scale.set(sunCurScale, sunCurScale, 1);
+        sunSprite.material.opacity = sunCurOpacity;
+        sunSprite.visible = sunCurOpacity > 0.01;
+    }
+
     function capture() {
         renderer.render(scene, camera);
         const webglCanvas = renderer.domElement;
@@ -1599,6 +1652,7 @@ import * as THREE from 'three';
 
         applyRoundTheme(Number.isFinite(s.roundIndex) ? s.roundIndex : 0);
         const elapsed = clock.getElapsedTime();
+        updateSun(elapsed);
         updatePlayer(s, elapsed);
         updateWorldMotion(s);
 
