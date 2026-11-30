@@ -41,9 +41,16 @@ import * as THREE from 'three';
     scene.background = new THREE.Color(0x8a93a0);
     scene.fog = new THREE.Fog(0x8a93a0, 22, 62);
 
-    const camera = new THREE.OrthographicCamera(-10, 10, 5, -5, 0.1, 120);
-    camera.position.set(0, 0, 32);
-    camera.lookAt(0, 0, 0);
+    // Keep the camera orthographic, with a slight downward viewing angle.
+const CAMERA_TILT_HEIGHT = 4.0;
+
+const ROAD_LANE_Z = 0.7;
+const ROAD_CENTER_Z = -0.1;
+const ROAD_DEPTH = 6.0;
+
+const camera = new THREE.OrthographicCamera(-10, 10, 5, -5, 0.1, 120);
+camera.position.set(0, CAMERA_TILT_HEIGHT, 32);
+camera.lookAt(0, 0, 0);
 
     const clock = new THREE.Clock();
     const environment = new THREE.Group();
@@ -390,9 +397,9 @@ import * as THREE from 'three';
     function asphaltTexture() {
         return makeCanvasTexture((g, w, h) => {
             const base = g.createLinearGradient(0, 0, 0, h);
-            base.addColorStop(0, '#c4c8c8');
-            base.addColorStop(0.48, '#a8afb1');
-            base.addColorStop(1, '#858d90');
+            base.addColorStop(0, '#565e63');
+            base.addColorStop(0.48, '#464e53');
+            base.addColorStop(1, '#373e43');
             g.fillStyle = base;
             g.fillRect(0, 0, w, h);
 
@@ -981,17 +988,29 @@ import * as THREE from 'three';
         // drainage channel and lane paint.  The extra Z separation is what
         // makes the road read as a constructed 3D environment in side view.
         // -----------------------------------------------------------------
-        const bottomY = -5.4;
-        const sidewalkHeight = 0.43;
-        const kerbHeight = 0.17;
-        const roadTop = groundY - sidewalkHeight - kerbHeight - 0.025;
-        const roadHeight = Math.max(0.55, roadTop - bottomY);
+        const roadThickness = 0.72;
+const bottomY = groundY - roadThickness;
+
+const sidewalkHeight = 0.43;
+const kerbHeight = 0.17;
+
+// The road surface meets the player's feet.
+const roadTop = groundY;
+const roadHeight = roadTop - bottomY;
         const roadCenter = (roadTop + bottomY) / 2;
         const roadSpan = worldWidth * 3.4;
 
         // Dark foundation is visible as a thin lower edge, giving the street slab thickness.
-        const roadFoundation = addBox(environment, roadSpan, roadHeight + 0.18, 1.18,
-            mat('#20262b', 0.96, 0.01), 0, roadCenter - 0.035, 0.48);
+        const roadFoundation = addBox(
+            environment,
+            roadSpan,
+            roadHeight + 0.12,
+            ROAD_DEPTH + 0.24,
+            mat('#20262b', 0.96, 0.01),
+            0,
+            roadCenter - 0.12,
+            ROAD_CENTER_Z
+        );
         roadFoundation.castShadow = false;
         roadFoundation.receiveShadow = true;
 
@@ -1001,77 +1020,190 @@ import * as THREE from 'three';
         asphalt.repeat.set(18, 2.1);
         roadMaterial = new THREE.MeshStandardMaterial({
             map: asphalt,
-            color: '#c4cbd0',
+            color: '#ffffff',
             roughness: 0.94,
             metalness: 0.015
         });
-        const roadSurface = addBox(environment, roadSpan, roadHeight, 0.96,
-            roadMaterial, 0, roadCenter, 1.16);
+        const roadSurface = addBox(
+    environment,
+    roadSpan,
+    roadHeight,
+    ROAD_DEPTH,
+    roadMaterial,
+    0,
+    roadCenter,
+    ROAD_CENTER_Z
+);
         roadSurface.castShadow = false;
         roadSurface.receiveShadow = true;
 
-        // A narrow shoulder line separates the asphalt from the drain channel.
-        const shoulderMat = mat('#41494e', 0.9, 0.02);
-        const shoulder = addBox(environment, roadSpan, 0.055, 0.99,
-            shoulderMat, 0, roadTop + 0.012, 1.72);
-        shoulder.castShadow = false;
+        // -------------------------------------------------------
+// ROAD EDGE: shoulder, raised kerb, sidewalk and drainage
+// -------------------------------------------------------
 
-        // Raised concrete footpath: its own texture, depth and top edge keep
-        // the runner from appearing to float over a featureless black strip.
-        const pavers = sidewalkTexture();
-        pavers.wrapS = THREE.RepeatWrapping;
-        pavers.wrapT = THREE.RepeatWrapping;
-        pavers.repeat.set(5.5, 1.35);
-        sidewalkMaterial = new THREE.MeshStandardMaterial({
-            map: pavers,
-            color: '#d4d7d1',
-            roughness: 0.96,
-            metalness: 0.01
-        });
-        const sidewalk = addBox(environment, roadSpan, sidewalkHeight, 0.62,
-            sidewalkMaterial, 0, groundY - sidewalkHeight / 2, 2.13);
-        sidewalk.castShadow = false;
-        sidewalk.receiveShadow = true;
+const roadNearEdgeZ = ROAD_CENTER_Z + ROAD_DEPTH / 2;
 
-        // A thin lit edge catches the morning / afternoon light along the path.
-        const pathLip = addBox(environment, roadSpan, 0.025, 0.67,
-            mat('#d3d4cf', 0.76), 0, groundY - 0.018, 2.18);
-        pathLip.castShadow = false;
+const kerbDepth = 0.22;
+const kerbZ = roadNearEdgeZ + kerbDepth / 2;
+const kerbY = groundY + kerbHeight / 2;
 
-        // Kerb backing plus individual concrete sections create visible depth and seams.
-        const kerbBacking = addBox(environment, roadSpan, kerbHeight, 0.72,
-            mat('#555d61', 0.88, 0.02), 0, groundY - sidewalkHeight - kerbHeight / 2, 2.18);
-        kerbBacking.castShadow = false;
-        curbMaterial = mat('#a9adb0', 0.82, 0.015);
-        const kerbCount = Math.ceil(roadSpan / 1.02);
-        const kerbSegmentWidth = roadSpan / kerbCount;
-        for (let i = 0; i < kerbCount; i++) {
-            const x = -roadSpan / 2 + (i + 0.5) * kerbSegmentWidth;
-            const segment = addBox(environment, kerbSegmentWidth - 0.035, kerbHeight - 0.035, 0.77,
-                curbMaterial, x, groundY - sidewalkHeight - kerbHeight / 2, 2.25);
-            segment.castShadow = false;
-            segment.userData.baseX = x;
-            groundMarkers.push(segment);
-        }
+const sidewalkZ = roadNearEdgeZ + kerbDepth + 0.31;
+const sidewalkTop = groundY + kerbHeight;
 
-        // Dark inset gutter and regularly spaced drain grates.
-        const gutter = addBox(environment, roadSpan, 0.052, 0.78,
-            mat('#272e32', 0.92), 0, roadTop - 0.035, 2.26);
-        gutter.castShadow = false;
-        const grateMat = mat('#687176', 0.7, 0.18);
-        const grateBarMat = mat('#30383d', 0.76, 0.24);
-        for (let i = 0; i < 10; i++) {
-            const x = -roadSpan * 0.46 + i * roadSpan * 0.102;
-            const grate = new THREE.Group();
-            grate.position.set(x, roadTop - 0.045, 2.69);
-            environment.add(grate);
-            addBox(grate, 0.58, 0.018, 0.045, grateMat, 0, 0, 0);
-            for (let k = 0; k < 7; k++) {
-                addBox(grate, 0.018, 0.024, 0.052, grateBarMat,
-                    -0.24 + k * 0.08, 0, 0.012);
-            }
-            grate.userData.baseX = x;
-            groundMarkers.push(grate);
+// Shoulder marking, slightly inside the road edge.
+const shoulderMat = mat('#41494e', 0.9, 0.02);
+
+const shoulder = addBox(
+    environment,
+    roadSpan,
+    0.055,
+    0.08,
+    shoulderMat,
+    0,
+    roadTop + 0.012,
+    roadNearEdgeZ - 0.30
+);
+
+shoulder.castShadow = false;
+
+// Textured raised sidewalk.
+const pavers = sidewalkTexture();
+pavers.wrapS = THREE.RepeatWrapping;
+pavers.wrapT = THREE.RepeatWrapping;
+pavers.repeat.set(5.5, 1.35);
+
+sidewalkMaterial = new THREE.MeshStandardMaterial({
+    map: pavers,
+    color: '#d4d7d1',
+    roughness: 0.96,
+    metalness: 0.01
+});
+
+const sidewalk = addBox(
+    environment,
+    roadSpan,
+    sidewalkHeight,
+    0.62,
+    sidewalkMaterial,
+    0,
+    sidewalkTop - sidewalkHeight / 2,
+    sidewalkZ
+);
+
+sidewalk.castShadow = false;
+sidewalk.receiveShadow = true;
+
+// Thin highlight along the inner sidewalk edge.
+const pathLip = addBox(
+    environment,
+    roadSpan,
+    0.025,
+    0.055,
+    mat('#d3d4cf', 0.76),
+    0,
+    sidewalkTop + 0.013,
+    sidewalkZ - 0.25
+);
+
+pathLip.castShadow = false;
+
+// Raised kerb directly between the road and sidewalk.
+const kerbBacking = addBox(
+    environment,
+    roadSpan,
+    kerbHeight,
+    kerbDepth,
+    mat('#555d61', 0.88, 0.02),
+    0,
+    kerbY,
+    kerbZ
+);
+
+kerbBacking.castShadow = false;
+
+curbMaterial = mat('#a9adb0', 0.82, 0.015);
+
+const kerbCount = Math.ceil(roadSpan / 1.02);
+const kerbSegmentWidth = roadSpan / kerbCount;
+
+for (let i = 0; i < kerbCount; i++) {
+    const x = -roadSpan / 2 + (i + 0.5) * kerbSegmentWidth;
+
+    const segment = addBox(
+        environment,
+        kerbSegmentWidth - 0.035,
+        kerbHeight - 0.035,
+        kerbDepth - 0.025,
+        curbMaterial,
+        x,
+        kerbY,
+        kerbZ
+    );
+
+    segment.castShadow = false;
+    segment.userData.baseX = x;
+    groundMarkers.push(segment);
+}
+
+// Drainage channel on the road side of the kerb.
+const gutterDepth = 0.18;
+const gutterZ = roadNearEdgeZ - 0.11;
+
+const gutter = addBox(
+    environment,
+    roadSpan,
+    0.052,
+    gutterDepth,
+    mat('#272e32', 0.92),
+    0,
+    roadTop - 0.026,
+    gutterZ
+);
+
+gutter.castShadow = false;
+
+const grateMat = mat('#687176', 0.7, 0.18);
+const grateBarMat = mat('#30383d', 0.76, 0.24);
+
+for (let i = 0; i < 10; i++) {
+    const x = -roadSpan * 0.46 + i * roadSpan * 0.102;
+
+    const grate = new THREE.Group();
+
+    grate.position.set(
+        x,
+        roadTop + 0.011,
+        gutterZ
+    );
+
+    environment.add(grate);
+
+    addBox(
+        grate,
+        0.58,
+        0.018,
+        0.15,
+        grateMat,
+        0,
+        0,
+        0
+    );
+
+    for (let k = 0; k < 7; k++) {
+        addBox(
+            grate,
+            0.018,
+            0.024,
+            0.052,
+            grateBarMat,
+            -0.24 + k * 0.08,
+            0,
+            0.012
+        );
+    }
+
+    grate.userData.baseX = x;
+    groundMarkers.push(grate);
         }
 
         // Subtle road repairs and reflected light, kept low-contrast under gameplay.
@@ -1082,15 +1214,28 @@ import * as THREE from 'three';
             depthWrite: false
         });
         for (let i = 0; i < 26; i++) {
-            const x = -roadSpan * 0.48 + i * roadSpan * 0.038;
-            const y = bottomY + 0.18 + (i % 6) * 0.24;
-            const patch = addBox(environment, 0.34 + (i % 5) * 0.19, 0.012, 0.018,
-                roadSheenMaterial, x, y, 1.68);
-            patch.rotation.z = (i % 2 ? 1 : -1) * 0.012;
-            patch.castShadow = false;
-            patch.userData.baseX = x;
-            groundMarkers.push(patch);
-        }
+    const x = -roadSpan * 0.48 + i * roadSpan * 0.038;
+
+    const z = ROAD_CENTER_Z - ROAD_DEPTH * 0.36
+        + (i % 6) * ROAD_DEPTH * 0.13;
+
+    const patch = addBox(
+        environment,
+        0.34 + (i % 5) * 0.19,
+        0.012,
+        0.10 + (i % 3) * 0.04,
+        roadSheenMaterial,
+        x,
+        roadTop + 0.007,
+        z
+    );
+
+    patch.rotation.y = (i % 2 ? 1 : -1) * 0.035;
+
+    patch.castShadow = false;
+    patch.userData.baseX = x;
+    groundMarkers.push(patch);
+}
 
         // Fine joints across the footpath slabs, moving with the scrolling street.
         const tileLineMat = new THREE.MeshBasicMaterial({
@@ -1101,8 +1246,16 @@ import * as THREE from 'three';
         });
         for (let i = 0; i < 48; i++) {
             const x = -roadSpan * 0.49 + i * roadSpan * 0.0208;
-            const line = addBox(environment, 0.014, sidewalkHeight - 0.075, 0.018,
-                tileLineMat, x, groundY - sidewalkHeight / 2, 2.50);
+            const line = addBox(
+    environment,
+    0.014,
+    0.018,
+    0.56,
+    tileLineMat,
+    x,
+    sidewalkTop + 0.012,
+    sidewalkZ
+);
             line.castShadow = false;
             line.userData.baseX = x;
             groundMarkers.push(line);
@@ -1119,12 +1272,12 @@ import * as THREE from 'three';
             const x = -roadSpan * 0.48 + i * roadSpan * 0.074;
             const width = 0.76 + (i % 3) * 0.08;
             const shadow = addBox(environment, width + 0.05, 0.055, 0.024,
-                dashShadowMat, x, bottomY + 1.13, 1.68);
+                dashShadowMat, x, groundY + 0.006, ROAD_CENTER_Z);
             shadow.castShadow = false;
             shadow.userData.baseX = x;
             groundMarkers.push(shadow);
             const dash = addBox(environment, width, 0.032, 0.028,
-                dashMat, x, bottomY + 1.16, 1.71);
+                dashMat, x, groundY + 0.03, ROAD_CENTER_Z);
             dash.castShadow = false;
             dash.userData.baseX = x;
             groundMarkers.push(dash);
@@ -1438,9 +1591,18 @@ import * as THREE from 'three';
         characterLayer.add(shieldVisual);
 
         playerShadow = mesh(new THREE.CircleGeometry(0.62, 32),
-            new THREE.MeshBasicMaterial({ color: '#15191e', transparent: true, opacity: 0.23, depthWrite: false }),
-            characterLayer, { x: 0, y: layout.groundY + 0.015, z: 2.75 });
-        playerShadow.scale.set(1, 0.2, 1);
+    new THREE.MeshBasicMaterial({
+        color: '#15191e',
+        transparent: true,
+        opacity: 0.23,
+        depthWrite: false
+    }),
+    characterLayer,
+    { x: 0, y: layout.groundY + 0.015, z: ROAD_LANE_Z }
+);
+
+playerShadow.rotation.x = -Math.PI / 2;
+playerShadow.scale.set(1, 0.2, 1);
     }
 
     function createObstacle(o) {
@@ -1732,7 +1894,7 @@ import * as THREE from 'three';
         const slideYOffset = 0.035 * sizeScale * t;
         const y = layout.groundY + s.py * scale + slideYOffset;
 
-        player.position.set(x + slideXOffset, y, 3.2);
+        player.position.set(x + slideXOffset, y, ROAD_LANE_Z);
         player.scale.set(sizeScale, sizeScale, sizeScale);
 
         // The whole body inclines as one piece. No squashing or height reduction.
@@ -1819,7 +1981,12 @@ import * as THREE from 'three';
 
         // The ground shadow becomes wider during the forward dive, and wider
         // still once the body is down flat on the ground.
-        playerShadow.position.set(x + slideXOffset, layout.groundY + 0.02, 2.76);
+
+        playerShadow.position.set(
+    x + slideXOffset,
+    layout.groundY + 0.02,
+    ROAD_LANE_Z
+);
         const shadowScale = Math.max(0.42, 1 - s.py / 260);
         playerShadow.scale.set(
             shadowScale * sizeScale * (1 + 0.85 * t + 1.1 * deadBlend),
@@ -1912,6 +2079,7 @@ import * as THREE from 'three';
                 object.position.y = layout.groundY + (layout.GY - item.y - Math.sin(item.t * 3) * 6) * scale;
             } else object.position.x = x;
             object.visible = !item.hit || Math.floor(elapsed * 16) % 2 === 0;
+            object.position.z = ROAD_LANE_Z;
             if (item.type === 'ball' && object.userData.ball) {
                 object.userData.ball.rotation.z = item.rot || elapsed * 2;
             }
@@ -1928,6 +2096,7 @@ import * as THREE from 'three';
         syncMap(coinMeshes, s.coinItems || [], createCoin, (object, item) => {
             object.position.x = (item.x - layout.LW / 2) * layout.scale;
             object.position.y = layout.groundY + item.h * layout.scale;
+            object.position.z = ROAD_LANE_Z;
             object.rotation.y = Math.sin((item.spin || 0) + elapsed * 3) * 0.85;
             object.rotation.z = Math.sin((item.spin || 0) + elapsed * 2) * 0.08;
             if (object.userData.inner) object.userData.inner.rotation.z = elapsed * 0.35;
@@ -1936,17 +2105,23 @@ import * as THREE from 'three';
         syncMap(powerMeshes, s.powerItems || [], createPower, (object, item) => {
             object.position.x = (item.x - layout.LW / 2) * layout.scale;
             object.position.y = layout.groundY + item.h * layout.scale + Math.sin(elapsed * 2.5 + (item.t || 0)) * 0.08;
+            object.position.z = ROAD_LANE_Z;
             object.rotation.y = elapsed * 0.9;
             object.rotation.z = elapsed * 0.45;
         });
 
         syncMap(doorMeshes, s.doors || [], createDoor, (object, item) => {
             object.position.x = (item.x + item.w / 2 - layout.LW / 2) * layout.scale;
+            object.position.z = ROAD_LANE_Z;
         });
 
         // Subtle camera shake follows the existing hit feedback.
         camera.position.x = s.shake > 0 ? Math.sin(elapsed * 43) * Math.min(0.09, s.shake * 0.004) : 0;
-        camera.position.y = s.shake > 0 ? Math.cos(elapsed * 37) * Math.min(0.06, s.shake * 0.003) : 0;
+camera.position.y = CAMERA_TILT_HEIGHT + (
+    s.shake > 0
+        ? Math.cos(elapsed * 37) * Math.min(0.06, s.shake * 0.003)
+        : 0
+);
         renderer.render(scene, camera);
     }
 
