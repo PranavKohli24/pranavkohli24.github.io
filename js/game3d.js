@@ -95,14 +95,14 @@ import * as THREE from 'three';
         },
         {
             name: 'Afternoon',
-            // Clear, naturally bright daylight — believable sky, not candy blue.
-            skyTop: '#4a76a0', skyMid: '#8eacc0', horizon: '#d7c79a',
-            fog: '#95a0a6', background: '#7a95a8',
-            hemi: '#e0e8ec', groundLight: '#4f4e47', sunlight: '#f6e9c4',
-            sunIntensity: 1.7, buildingTint: '#979c93', road: '#6e767c',
-            curb: '#86877f', sheen: '#ac9c76', windowGlow: 0.06,
+            // Warm, sunlit afternoon — golden-yellow cast on sky, light and ground.
+            skyTop: '#5a8aa8', skyMid: '#b7c37e', horizon: '#eccf6e',
+            fog: '#a3a088', background: '#8c9a7c',
+            hemi: '#f0e7b8', groundLight: '#52503f', sunlight: '#ffe79a',
+            sunIntensity: 1.7, buildingTint: '#a39d82', road: '#75756a',
+            curb: '#8f8a72', sheen: '#c0a665', windowGlow: 0.06,
             lampGlow: 0.03, stars: false, solarX: 0.78, solarY: 0.35,
-            solarColor: '#faf0ce', solarRadius: 52,
+            solarColor: '#ffe68a', solarRadius: 52,
             fogNear: 22, fogFar: 64
         },
         {
