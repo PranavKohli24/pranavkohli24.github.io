@@ -1,3 +1,4 @@
+
 import * as THREE from 'three';
 
 /*
@@ -69,6 +70,7 @@ import * as THREE from 'three';
     let roadMaterial;
     let curbMaterial;
     let roadSheenMaterial;
+    let sidewalkMaterial;
     let sunSprite;
     let sunTargetX = 0, sunTargetY = 0, sunTargetScale = 6, sunTargetOpacity = 0;
     let sunCurX = 0, sunCurY = 0, sunCurScale = 6, sunCurOpacity = 0;
@@ -383,6 +385,136 @@ import * as THREE from 'three';
                 g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 3); g.stroke();
             }
         }, 1024, 512);
+    }
+
+    function asphaltTexture() {
+        return makeCanvasTexture((g, w, h) => {
+            const base = g.createLinearGradient(0, 0, 0, h);
+            base.addColorStop(0, '#c4c8c8');
+            base.addColorStop(0.48, '#a8afb1');
+            base.addColorStop(1, '#858d90');
+            g.fillStyle = base;
+            g.fillRect(0, 0, w, h);
+
+            // Dense, irregular aggregate gives the road a gritty asphalt grain.
+            for (let i = 0; i < 14500; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const size = 0.45 + Math.random() * 2.3;
+                const alpha = 0.025 + Math.random() * 0.085;
+                g.fillStyle = Math.random() > 0.48
+                    ? `rgba(225,231,232,${alpha})`
+                    : `rgba(5,10,14,${alpha + 0.025})`;
+                g.fillRect(x, y, size, size * (0.45 + Math.random() * 0.6));
+            }
+
+            // Broad, low-contrast patches suggest years of traffic and repairs.
+            for (let i = 0; i < 22; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const rw = 24 + Math.random() * 105;
+                const rh = 5 + Math.random() * 19;
+                g.save();
+                g.translate(x, y);
+                g.rotate((Math.random() - 0.5) * 0.12);
+                g.fillStyle = i % 2
+                    ? 'rgba(8,13,17,0.12)'
+                    : 'rgba(190,198,201,0.045)';
+                g.beginPath();
+                g.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+                g.fill();
+                g.restore();
+            }
+
+            // Fine tire-wear streaks are deliberately subtle, not wet mirror-like bands.
+            for (let i = 0; i < 34; i++) {
+                const y = Math.random() * h;
+                const x = Math.random() * w;
+                const len = 28 + Math.random() * 170;
+                g.strokeStyle = i % 2
+                    ? 'rgba(4,9,13,0.13)'
+                    : 'rgba(211,218,220,0.055)';
+                g.lineWidth = 1 + Math.random() * 2.2;
+                g.beginPath();
+                g.moveTo(x, y);
+                g.lineTo(x + len, y + (Math.random() - 0.5) * 3);
+                g.stroke();
+            }
+
+            // A few hairline cracks, with small branches and softened edges.
+            for (let i = 0; i < 13; i++) {
+                let x = Math.random() * w;
+                let y = Math.random() * h;
+                g.strokeStyle = 'rgba(8,12,15,0.28)';
+                g.lineWidth = 1 + Math.random() * 1.3;
+                g.beginPath();
+                g.moveTo(x, y);
+                for (let j = 0; j < 4; j++) {
+                    x += 8 + Math.random() * 23;
+                    y += (Math.random() - 0.5) * 13;
+                    g.lineTo(x, y);
+                }
+                g.stroke();
+            }
+        }, 1024, 512);
+    }
+
+    function sidewalkTexture() {
+        return makeCanvasTexture((g, w, h) => {
+            g.fillStyle = '#b8bbb7';
+            g.fillRect(0, 0, w, h);
+
+            const cols = 8;
+            const rows = 3;
+            const cw = w / cols;
+            const rh = h / rows;
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const seed = Math.abs(Math.sin((col + 2) * 18.31 + (row + 1) * 7.17));
+                    const x = col * cw + 4;
+                    const y = row * rh + 4;
+                    const tileW = cw - 8;
+                    const tileH = rh - 8;
+                    const tone = Math.round(174 + seed * 28);
+                    g.fillStyle = `rgb(${tone},${tone + 2},${tone})`;
+                    g.fillRect(x, y, tileW, tileH);
+
+                    // Bevel-like top edge and a darker lower edge make each slab readable.
+                    g.fillStyle = 'rgba(255,255,255,0.16)';
+                    g.fillRect(x + 2, y + 2, tileW - 4, 2);
+                    g.fillRect(x + 2, y + 2, 2, tileH - 4);
+                    g.fillStyle = 'rgba(20,25,27,0.20)';
+                    g.fillRect(x + 2, y + tileH - 4, tileW - 4, 2);
+                    g.fillRect(x + tileW - 4, y + 2, 2, tileH - 4);
+
+                    // Tiny mineral flecks stop the pavers from reading as plastic.
+                    for (let k = 0; k < 18; k++) {
+                        const fx = x + 5 + Math.random() * (tileW - 10);
+                        const fy = y + 5 + Math.random() * (tileH - 10);
+                        g.fillStyle = k % 2
+                            ? 'rgba(245,245,238,0.11)'
+                            : 'rgba(26,31,32,0.09)';
+                        g.fillRect(fx, fy, 1.3, 1.3);
+                    }
+                }
+            }
+
+            // Recessed joints between paving rows and columns.
+            g.strokeStyle = 'rgba(28,33,35,0.62)';
+            g.lineWidth = 5;
+            for (let col = 0; col <= cols; col++) {
+                g.beginPath();
+                g.moveTo(col * cw, 0);
+                g.lineTo(col * cw, h);
+                g.stroke();
+            }
+            for (let row = 0; row <= rows; row++) {
+                g.beginPath();
+                g.moveTo(0, row * rh);
+                g.lineTo(w, row * rh);
+                g.stroke();
+            }
+        }, 1024, 384);
     }
 
     function concreteFacadeTexture() {
@@ -711,6 +843,7 @@ import * as THREE from 'three';
         roadMaterial = null;
         curbMaterial = null;
         roadSheenMaterial = null;
+        sidewalkMaterial = null;
         sunCurOpacity = sunTargetOpacity = 0;
 
         const scale = 10 / s.LH;
@@ -843,51 +976,157 @@ import * as THREE from 'three';
             addSceneryTrack(lampGroup, x, span, 0.42);
         }
 
-        // Asphalt and curb. The road remains uncluttered around the runner and obstacles.
+        // -----------------------------------------------------------------
+        // FOREGROUND STREET: layered road bed, raised tiled footpath, kerb,
+        // drainage channel and lane paint.  The extra Z separation is what
+        // makes the road read as a constructed 3D environment in side view.
+        // -----------------------------------------------------------------
         const bottomY = -5.4;
-        const roadHeight = Math.max(0.4, groundY - bottomY);
-        const asphalt = concreteTexture();
+        const sidewalkHeight = 0.43;
+        const kerbHeight = 0.17;
+        const roadTop = groundY - sidewalkHeight - kerbHeight - 0.025;
+        const roadHeight = Math.max(0.55, roadTop - bottomY);
+        const roadCenter = (roadTop + bottomY) / 2;
+        const roadSpan = worldWidth * 3.4;
+
+        // Dark foundation is visible as a thin lower edge, giving the street slab thickness.
+        const roadFoundation = addBox(environment, roadSpan, roadHeight + 0.18, 1.18,
+            mat('#20262b', 0.96, 0.01), 0, roadCenter - 0.035, 0.48);
+        roadFoundation.castShadow = false;
+        roadFoundation.receiveShadow = true;
+
+        const asphalt = asphaltTexture();
         asphalt.wrapS = THREE.RepeatWrapping;
         asphalt.wrapT = THREE.RepeatWrapping;
-        asphalt.repeat.set(20, 2);
+        asphalt.repeat.set(18, 2.1);
         roadMaterial = new THREE.MeshStandardMaterial({
-            map: asphalt, color: '#aeb8c1', roughness: 0.84, metalness: 0.02
+            map: asphalt,
+            color: '#c4cbd0',
+            roughness: 0.94,
+            metalness: 0.015
         });
-        addBox(environment, worldWidth * 3.4, roadHeight, 2.15,
-            roadMaterial, 0, (groundY + bottomY) / 2, 1.7);
+        const roadSurface = addBox(environment, roadSpan, roadHeight, 0.96,
+            roadMaterial, 0, roadCenter, 1.16);
+        roadSurface.castShadow = false;
+        roadSurface.receiveShadow = true;
 
-        curbMaterial = mat('#a9adb0', 0.78, 0.02);
-        addBox(environment, worldWidth * 3.4, 0.25, 2.35,
-            curbMaterial, 0, groundY - 0.14, 1.05);
-        addBox(environment, worldWidth * 3.4, 0.035, 2.4,
-            mat('#d8d8d4', 0.62), 0, groundY - 0.012, 0.98);
+        // A narrow shoulder line separates the asphalt from the drain channel.
+        const shoulderMat = mat('#41494e', 0.9, 0.02);
+        const shoulder = addBox(environment, roadSpan, 0.055, 0.99,
+            shoulderMat, 0, roadTop + 0.012, 1.72);
+        shoulder.castShadow = false;
 
-        roadSheenMaterial = new THREE.MeshBasicMaterial({
-            color: '#d6d3cf', transparent: true, opacity: 0.045
+        // Raised concrete footpath: its own texture, depth and top edge keep
+        // the runner from appearing to float over a featureless black strip.
+        const pavers = sidewalkTexture();
+        pavers.wrapS = THREE.RepeatWrapping;
+        pavers.wrapT = THREE.RepeatWrapping;
+        pavers.repeat.set(5.5, 1.35);
+        sidewalkMaterial = new THREE.MeshStandardMaterial({
+            map: pavers,
+            color: '#d4d7d1',
+            roughness: 0.96,
+            metalness: 0.01
         });
-        for (let i = 0; i < 18; i++) {
-            const x = -worldWidth * 1.45 + i * worldWidth * 0.17;
-            const y = bottomY + 0.22 + (i % 5) * 0.13;
-            const streak = addBox(environment, 0.35 + (i % 4) * 0.2, 0.016, 0.012,
-                roadSheenMaterial, x, y, 2.82);
-            streak.rotation.z = i % 2 ? 0.012 : -0.01;
+        const sidewalk = addBox(environment, roadSpan, sidewalkHeight, 0.62,
+            sidewalkMaterial, 0, groundY - sidewalkHeight / 2, 2.13);
+        sidewalk.castShadow = false;
+        sidewalk.receiveShadow = true;
+
+        // A thin lit edge catches the morning / afternoon light along the path.
+        const pathLip = addBox(environment, roadSpan, 0.025, 0.67,
+            mat('#d3d4cf', 0.76), 0, groundY - 0.018, 2.18);
+        pathLip.castShadow = false;
+
+        // Kerb backing plus individual concrete sections create visible depth and seams.
+        const kerbBacking = addBox(environment, roadSpan, kerbHeight, 0.72,
+            mat('#555d61', 0.88, 0.02), 0, groundY - sidewalkHeight - kerbHeight / 2, 2.18);
+        kerbBacking.castShadow = false;
+        curbMaterial = mat('#a9adb0', 0.82, 0.015);
+        const kerbCount = Math.ceil(roadSpan / 1.02);
+        const kerbSegmentWidth = roadSpan / kerbCount;
+        for (let i = 0; i < kerbCount; i++) {
+            const x = -roadSpan / 2 + (i + 0.5) * kerbSegmentWidth;
+            const segment = addBox(environment, kerbSegmentWidth - 0.035, kerbHeight - 0.035, 0.77,
+                curbMaterial, x, groundY - sidewalkHeight - kerbHeight / 2, 2.25);
+            segment.castShadow = false;
+            segment.userData.baseX = x;
+            groundMarkers.push(segment);
         }
 
-        // Sidewalk joints and lane dashes are the strongest motion cues in the foreground.
-        const tileLineMat = new THREE.MeshBasicMaterial({
-            color: '#e0e1df', transparent: true, opacity: 0.24
+        // Dark inset gutter and regularly spaced drain grates.
+        const gutter = addBox(environment, roadSpan, 0.052, 0.78,
+            mat('#272e32', 0.92), 0, roadTop - 0.035, 2.26);
+        gutter.castShadow = false;
+        const grateMat = mat('#687176', 0.7, 0.18);
+        const grateBarMat = mat('#30383d', 0.76, 0.24);
+        for (let i = 0; i < 10; i++) {
+            const x = -roadSpan * 0.46 + i * roadSpan * 0.102;
+            const grate = new THREE.Group();
+            grate.position.set(x, roadTop - 0.045, 2.69);
+            environment.add(grate);
+            addBox(grate, 0.58, 0.018, 0.045, grateMat, 0, 0, 0);
+            for (let k = 0; k < 7; k++) {
+                addBox(grate, 0.018, 0.024, 0.052, grateBarMat,
+                    -0.24 + k * 0.08, 0, 0.012);
+            }
+            grate.userData.baseX = x;
+            groundMarkers.push(grate);
+        }
+
+        // Subtle road repairs and reflected light, kept low-contrast under gameplay.
+        roadSheenMaterial = new THREE.MeshBasicMaterial({
+            color: '#d6d3cf',
+            transparent: true,
+            opacity: 0.085,
+            depthWrite: false
         });
-        for (let i = 0; i < 19; i++) {
-            const line = addBox(environment, 0.018, 0.34, 0.015, tileLineMat,
-                -worldWidth * 1.35 + i * worldWidth * 0.15, groundY - 0.39, 2.87);
+        for (let i = 0; i < 26; i++) {
+            const x = -roadSpan * 0.48 + i * roadSpan * 0.038;
+            const y = bottomY + 0.18 + (i % 6) * 0.24;
+            const patch = addBox(environment, 0.34 + (i % 5) * 0.19, 0.012, 0.018,
+                roadSheenMaterial, x, y, 1.68);
+            patch.rotation.z = (i % 2 ? 1 : -1) * 0.012;
+            patch.castShadow = false;
+            patch.userData.baseX = x;
+            groundMarkers.push(patch);
+        }
+
+        // Fine joints across the footpath slabs, moving with the scrolling street.
+        const tileLineMat = new THREE.MeshBasicMaterial({
+            color: '#343b3e',
+            transparent: true,
+            opacity: 0.34,
+            depthWrite: false
+        });
+        for (let i = 0; i < 48; i++) {
+            const x = -roadSpan * 0.49 + i * roadSpan * 0.0208;
+            const line = addBox(environment, 0.014, sidewalkHeight - 0.075, 0.018,
+                tileLineMat, x, groundY - sidewalkHeight / 2, 2.50);
+            line.castShadow = false;
+            line.userData.baseX = x;
             groundMarkers.push(line);
         }
-        const dashMat = new THREE.MeshBasicMaterial({
-            color: '#e3dfd7', transparent: true, opacity: 0.48
+
+        // Broken white lane paint, with a restrained highlight and shadow edge.
+        const dashShadowMat = new THREE.MeshBasicMaterial({
+            color: '#151a1e', transparent: true, opacity: 0.42, depthWrite: false
         });
-        for (let i = 0; i < 12; i++) {
-            const dash = addBox(environment, 0.92, 0.026, 0.02, dashMat,
-                -worldWidth * 1.4 + i * worldWidth * 0.25, bottomY + 1.1, 2.9);
+        const dashMat = new THREE.MeshStandardMaterial({
+            color: '#d9ddda', roughness: 0.72, metalness: 0.02
+        });
+        for (let i = 0; i < 14; i++) {
+            const x = -roadSpan * 0.48 + i * roadSpan * 0.074;
+            const width = 0.76 + (i % 3) * 0.08;
+            const shadow = addBox(environment, width + 0.05, 0.055, 0.024,
+                dashShadowMat, x, bottomY + 1.13, 1.68);
+            shadow.castShadow = false;
+            shadow.userData.baseX = x;
+            groundMarkers.push(shadow);
+            const dash = addBox(environment, width, 0.032, 0.028,
+                dashMat, x, bottomY + 1.16, 1.71);
+            dash.castShadow = false;
+            dash.userData.baseX = x;
             groundMarkers.push(dash);
         }
 
@@ -952,6 +1191,9 @@ import * as THREE from 'three';
         });
         if (roadMaterial) roadMaterial.color.set(theme.road);
         if (curbMaterial) curbMaterial.color.set(theme.curb);
+        if (sidewalkMaterial) {
+            sidewalkMaterial.color.set(theme.curb).lerp(new THREE.Color('#ffffff'), 0.42);
+        }
         if (roadSheenMaterial) roadSheenMaterial.color.set(theme.sheen);
     }
 
@@ -1065,6 +1307,7 @@ import * as THREE from 'three';
             { x: -0.2, y: -0.02, z: 0.155 });
         mesh(new THREE.SphereGeometry(0.023, 10, 8), skinShade, headGroup,
             { x: -0.218, y: -0.02, z: 0.205 });
+
         // Nose, brow, eye and mouth are placed on the visible side profile.
         mesh(new THREE.SphereGeometry(0.042, 14, 10), skin, headGroup,
             { x: 0.218, y: -0.05, z: 0.048 });
@@ -1611,7 +1854,10 @@ import * as THREE from 'three';
 
         // A tiny road-texture drift adds motion without shaking the player or camera.
         if (roadMaterial && roadMaterial.map) {
-            roadMaterial.map.offset.x = -((scrollPx * layout.scale * 0.018) % 1);
+            roadMaterial.map.offset.x = -((scrollPx * layout.scale * 0.035) % 1);
+        }
+        if (sidewalkMaterial && sidewalkMaterial.map) {
+            sidewalkMaterial.map.offset.x = -((scrollPx * layout.scale * 0.012) % 1);
         }
     }
 
