@@ -164,7 +164,7 @@ camera.lookAt(0, 0, 0);
         return texture;
     }
 
-    function glassTexture(theme = ROUND_THEMES[0]) {
+    function glassTexture(seed = 0) {
         return makeCanvasTexture((g, w, h) => {
             const gradient = g.createLinearGradient(0, 0, w, h);
             gradient.addColorStop(0, '#172638');
@@ -173,21 +173,25 @@ camera.lookAt(0, 0, 0);
             g.fillStyle = gradient;
             g.fillRect(0, 0, w, h);
 
+            // The seed phase-shifts which windows read as lit/warm/dark, so
+            // every glass tower doesn't share the exact same window pattern —
+            // a skyline of identical facades is an obvious copy-paste tell.
+            const phase = seed * 37.1;
             const cols = 24;
             const rows = 10;
             const cw = w / cols;
             const rh = h / rows;
             for (let y = 0; y < rows; y++) {
                 for (let x = 0; x < cols; x++) {
-                    const seed = Math.abs(Math.sin((x + 1) * 17.13 + (y + 2) * 9.71));
+                    const windowSeed = Math.abs(Math.sin((x + 1) * 17.13 + (y + 2) * 9.71 + phase));
                     const inset = 4;
-                    const lit = seed > 0.69;
-                    const warm = seed > 0.84;
+                    const lit = windowSeed > 0.69;
+                    const warm = windowSeed > 0.84;
                     g.fillStyle = warm
-                        ? `rgba(255, 204, 145, ${0.27 + seed * 0.48})`
+                        ? `rgba(255, 204, 145, ${0.27 + windowSeed * 0.48})`
                         : lit
-                            ? `rgba(174, 211, 235, ${0.2 + seed * 0.25})`
-                            : `rgba(16, 30, 43, ${0.38 + seed * 0.22})`;
+                            ? `rgba(174, 211, 235, ${0.2 + windowSeed * 0.25})`
+                            : `rgba(16, 30, 43, ${0.38 + windowSeed * 0.22})`;
                     g.fillRect(x * cw + inset, y * rh + inset, cw - inset * 2, rh - inset * 2);
                     g.fillStyle = 'rgba(255,255,255,0.10)';
                     g.fillRect(x * cw + inset, y * rh + inset, 2, rh - inset * 2);
@@ -530,8 +534,9 @@ camera.lookAt(0, 0, 0);
         }, 1024, 384);
     }
 
-    function concreteFacadeTexture() {
+    function concreteFacadeTexture(seed = 0) {
         return makeCanvasTexture((g, w, h) => {
+            const phase = seed * 29.7;
             const grad = g.createLinearGradient(0, 0, w, h);
             grad.addColorStop(0, '#aeb7bd');
             grad.addColorStop(0.5, '#858f98');
@@ -543,22 +548,36 @@ camera.lookAt(0, 0, 0);
             const cw = w / cols, rh = h / rows;
             for (let row = 0; row < rows; row++) {
                 for (let col = 0; col < cols; col++) {
-                    const seed = Math.abs(Math.sin((col + 3) * 14.7 + (row + 1) * 6.31));
-                    const inset = 5;
-                    g.fillStyle = seed > 0.73
+                    const windowSeed = Math.abs(Math.sin((col + 3) * 14.7 + (row + 1) * 6.31 + phase));
+                    const seed2 = Math.abs(Math.sin((col + 7) * 5.23 + (row + 2) * 11.9 + phase));
+                    // Tiny per-window jitter on the inset — a perfectly even
+                    // punched-window grid is the clearest "rendered" tell on
+                    // a concrete facade; real precast panels vary by a few
+                    // centimetres window to window.
+                    const inset = 4 + seed2 * 3.5;
+                    g.fillStyle = windowSeed > 0.73
                         ? 'rgba(255,213,163,0.62)'
-                        : `rgba(21,39,54,${0.62 + seed * 0.2})`;
+                        : `rgba(21,39,54,${0.62 + windowSeed * 0.2})`;
                     g.fillRect(col * cw + inset, row * rh + inset, cw - inset * 2, rh * 0.62);
                     g.fillStyle = 'rgba(228,235,239,0.72)';
                     g.fillRect(col * cw + inset, row * rh + rh * 0.68, cw - inset * 2, 3);
                 }
             }
-            g.strokeStyle = 'rgba(32,45,56,0.42)';
-            g.lineWidth = 5;
+            // Faint vertical rain-staining below a handful of sills — concrete
+            // facades weather unevenly, and a flat clean panel reads as fake.
+            for (let col = 0; col < cols; col++) {
+                const streakSeed = Math.abs(Math.sin((col + 1) * 22.4 + phase));
+                if (streakSeed < 0.6) continue;
+                const x = col * cw + cw * 0.3;
+                g.fillStyle = `rgba(15,22,27,${0.05 + streakSeed * 0.07})`;
+                g.fillRect(x, h * (0.08 + streakSeed * 0.3), cw * 0.42, h * (0.55 - streakSeed * 0.2));
+            }
+            g.strokeStyle = 'rgba(32,45,56,0.3)';
+            g.lineWidth = 4;
             for (let col = 0; col <= cols; col++) {
                 g.beginPath(); g.moveTo(col * cw, 0); g.lineTo(col * cw, h); g.stroke();
             }
-            g.strokeStyle = 'rgba(242,245,246,0.2)';
+            g.strokeStyle = 'rgba(242,245,246,0.14)';
             g.lineWidth = 3;
             for (let row = 0; row <= rows; row++) {
                 g.beginPath(); g.moveTo(0, row * rh); g.lineTo(w, row * rh); g.stroke();
@@ -758,7 +777,10 @@ camera.lookAt(0, 0, 0);
         const style = options.style || 'glass';
         const depth = options.depth || 1.35;
         const baseColor = options.tint || '#aab4bd';
-        const facadeTexture = style === 'concrete' ? concreteFacadeTexture() : glassTexture();
+        // Derive a per-building seed from its own position and size so two
+        // buildings never draw the exact same window pattern.
+        const facadeSeed = Math.abs(Math.sin(x * 0.913 + width * 3.31 + height * 5.07));
+        const facadeTexture = style === 'concrete' ? concreteFacadeTexture(facadeSeed) : glassTexture(facadeSeed);
         const bodyMat = new THREE.MeshStandardMaterial({
             map: facadeTexture,
             color: baseColor,
@@ -818,12 +840,20 @@ camera.lookAt(0, 0, 0);
                 signWidth);
         }
 
-        // Small rooftop parapet and mechanical housings add a recognisable skyline edge.
+        // Small rooftop parapet and mechanical housings add a recognisable
+        // skyline edge. Sizes are hashed from this building's own width/height
+        // instead of fixed — identical rooftop boxes repeated down an entire
+        // skyline is one of the more obvious "copy-pasted asset" tells.
         addBox(group, width + 0.2, 0.11, depth + 0.16,
             frameMat, 0, height + 0.055, 0.02);
-        for (let i = 0; i < 2; i++) {
-            addBox(group, 0.42, 0.22, 0.44, mat('#68747d', 0.82, 0.06),
-                -width * 0.23 + i * width * 0.46, height + 0.21, -0.05);
+        const roofSeed = Math.abs(Math.sin(width * 9.1 + height * 5.7));
+        const unitCount = roofSeed > 0.5 ? 2 : 1;
+        for (let i = 0; i < unitCount; i++) {
+            const seed = Math.abs(Math.sin(width * 3.3 + height * 7.1 + i * 13.4));
+            const unitW = 0.3 + seed * 0.3;
+            const unitH = 0.15 + seed * 0.18;
+            addBox(group, unitW, unitH, unitW + 0.02, mat('#68747d', 0.82, 0.06),
+                -width * 0.23 + i * width * 0.46, height + 0.055 + unitH / 2, -0.05);
         }
 
         // Distant architecture should shape the skyline, not cast hard shadows over gameplay.
@@ -925,16 +955,25 @@ camera.lookAt(0, 0, 0);
         const span = worldWidth * 2.9;
 
         // Distant, shorter towers. They are widely spaced so the sky stays visible.
-        const farTints = ['#8997a1', '#a0a5aa', '#8997a8', '#9b9da4', '#7e909d'];
+        // Widths/heights/depth and the per-tower x position all come from a
+        // sine-hash per index rather than a short modulo cycle — the old
+        // (i*7)%4 / (i*5+2)%5 pattern repeats every 20 buildings, which at
+        // only 17 of them produced an obviously tiled, wallpaper-like
+        // skyline. A real block never lines up like that.
+        const farTints = ['#8997a1', '#a0a5aa', '#8997a8', '#9b9da4', '#7e909d', '#8793a3', '#959da6'];
         const farCount = 17;
         for (let i = 0; i < farCount; i++) {
-            const x = -span / 2 + (i + 0.5) * span / farCount;
-            const width = 2.05 + ((i * 7) % 4) * 0.34;
-            const height = 2.35 + ((i * 5 + 2) % 5) * 0.31;
+            const seedW = Math.abs(Math.sin(i * 12.9898 + 4.14));
+            const seedH = Math.abs(Math.sin(i * 7.233 + 1.71));
+            const seedX = Math.abs(Math.sin(i * 3.71 + 9.21)) - 0.5;
+            const seedZ = Math.abs(Math.sin(i * 5.07 + 6.63));
+            const x = -span / 2 + (i + 0.5) * span / farCount + seedX * (span / farCount) * 0.5;
+            const width = 1.85 + seedW * 1.7;
+            const height = 2.1 + seedH * 2.35;
             const tower = addOfficeBuilding(
                 environment, x, groundY + 0.04, width, height,
-                -25.5 - (i % 3) * 1.25,
-                { style: i % 4 === 0 ? 'concrete' : 'glass', tint: farTints[i % farTints.length], depth: 0.85 }
+                -25.5 - seedZ * 3.8,
+                { style: seedH > 0.6 ? 'concrete' : 'glass', tint: farTints[i % farTints.length], depth: 0.85 }
             );
             addSceneryTrack(tower, x, span, 0.07);
         }
@@ -1070,18 +1109,24 @@ const roadHeight = roadTop - bottomY;
 
         // -------------------------------------------------------
 // ROAD EDGE: shoulder, raised kerb, sidewalk and drainage
+//
+// The footpath belongs on the FAR side of the road — the side the
+// buildings sit on (negative Z), not the near/camera side where the
+// player runs. Everything below is measured from the road's far edge
+// so the sidewalk lands in the gap between the road and the building
+// line, the way a real street is laid out.
 // -------------------------------------------------------
 
-const roadNearEdgeZ = ROAD_CENTER_Z + ROAD_DEPTH / 2;
+const roadFarEdgeZ = ROAD_CENTER_Z - ROAD_DEPTH / 2;
 
 const kerbDepth = 0.22;
-const kerbZ = roadNearEdgeZ + kerbDepth / 2;
+const kerbZ = roadFarEdgeZ - kerbDepth / 2;
 const kerbY = groundY + kerbHeight / 2;
 
-const sidewalkZ = roadNearEdgeZ + kerbDepth + 0.31;
+const sidewalkZ = roadFarEdgeZ - kerbDepth - 0.20;
 const sidewalkTop = groundY + kerbHeight;
 
-// Shoulder marking, slightly inside the road edge.
+// Shoulder marking, slightly inside the road edge, on the building side.
 const shoulderMat = mat('#41494e', 0.9, 0.02);
 
 const shoulder = addBox(
@@ -1092,7 +1137,7 @@ const shoulder = addBox(
     shoulderMat,
     0,
     roadTop + 0.004,
-    roadNearEdgeZ - 0.30
+    roadFarEdgeZ + 0.30
 );
 
 shoulder.castShadow = false;
@@ -1124,7 +1169,8 @@ const sidewalk = addBox(
 sidewalk.castShadow = false;
 sidewalk.receiveShadow = true;
 
-// Thin highlight along the inner sidewalk edge.
+// Thin highlight along the inner sidewalk edge (the edge facing the road,
+// which is now the higher-Z face since the sidewalk sits on the far side).
 const pathLip = addBox(
     environment,
     roadSpan,
@@ -1133,7 +1179,7 @@ const pathLip = addBox(
     mat('#b9bfba', 0.82),
     0,
     sidewalkTop + 0.007,
-    sidewalkZ - 0.34
+    sidewalkZ + 0.34
 );
 
 pathLip.castShadow = false;
@@ -1335,7 +1381,11 @@ for (let i = 0; i < kerbCount; i++) {
         if (roadMaterial) roadMaterial.color.set(theme.road);
         if (curbMaterial) curbMaterial.color.set(theme.curb);
         if (sidewalkMaterial) {
-            sidewalkMaterial.color.set(theme.curb).lerp(new THREE.Color('#ffffff'), 0.42);
+            // Less lift toward white than before — the footpath was coming out
+            // bright enough to look like painted plastic rather than aged
+            // poured concrete, especially once it's correctly sitting in
+            // shadow near the building line instead of out in open light.
+            sidewalkMaterial.color.set(theme.curb).lerp(new THREE.Color('#ffffff'), 0.28);
         }
         if (roadSheenMaterial) roadSheenMaterial.color.set(theme.sheen);
     }
