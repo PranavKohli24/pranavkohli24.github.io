@@ -964,7 +964,7 @@ camera.lookAt(0, 0, 0);
         const shrubMat = mat('#43584c', 0.96);
         for (const x of [-span * 0.31, -span * 0.04, span * 0.23, span * 0.46]) {
             const planter = new THREE.Group();
-            planter.position.set(x, groundY, -3.25);
+            planter.position.set(x, groundY, -2.25);
             environment.add(planter);
             addBox(planter, 1.35, 0.38, 0.72, planterMat, 0, 0.19, 0);
             for (let k = 0; k < 3; k++) {
@@ -978,7 +978,7 @@ camera.lookAt(0, 0, 0);
         // Street lamps are landmarks in the foreground, with restrained glow.
         for (const x of [-span * 0.43, -span * 0.16, span * 0.12, span * 0.39]) {
             const lampGroup = new THREE.Group();
-            lampGroup.position.set(x, groundY + 0.17, -2.7);
+            lampGroup.position.set(x, groundY + 0.17, -1);
             environment.add(lampGroup);
             const poleMat = mat('#35414a', 0.38, 0.58);
             addBox(lampGroup, 0.065, 3.15, 0.075, poleMat, 0, 1.575, 0);
