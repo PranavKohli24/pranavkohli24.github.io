@@ -939,7 +939,7 @@ camera.lookAt(0, 0, 0);
                 groundY + 0.17,
                 building.w,
                 building.h,
-                4.35 + (i % 3) * 0.12,
+                -4.5 - (i % 3) * 0.25,
                 { ...building, depth: 1.25 }
             );
             addSceneryTrack(office, x, span, 0.16);
@@ -947,8 +947,16 @@ camera.lookAt(0, 0, 0);
 
         // A handful of trees and planters provide scale, without turning the scene into a park.
         const treePositions = [-span * 0.42, -span * 0.08, span * 0.27, span * 0.47];
+
         treePositions.forEach((x, i) => {
-            const treeGroup = addTree(environment, x, groundY + 0.28, -7.1, i % 2 ? 0.68 : 0.8);
+            const treeGroup = addTree(
+                environment,
+                x,
+                groundY + 0.28,
+                -1.8,
+                i % 2 ? 0.68 : 0.8
+            );
+
             addSceneryTrack(treeGroup, x, span, 0.30);
         });
 
