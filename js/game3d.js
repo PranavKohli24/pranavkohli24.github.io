@@ -1056,11 +1056,11 @@ const shoulderMat = mat('#41494e', 0.9, 0.02);
 const shoulder = addBox(
     environment,
     roadSpan,
-    0.055,
+    0.008,
     0.08,
     shoulderMat,
     0,
-    roadTop + 0.012,
+    roadTop + 0.004,
     roadNearEdgeZ - 0.30
 );
 
@@ -1271,13 +1271,29 @@ for (let i = 0; i < 10; i++) {
         for (let i = 0; i < 14; i++) {
             const x = -roadSpan * 0.48 + i * roadSpan * 0.074;
             const width = 0.76 + (i % 3) * 0.08;
-            const shadow = addBox(environment, width + 0.05, 0.055, 0.024,
-                dashShadowMat, x, groundY + 0.006, ROAD_CENTER_Z);
+            const shadow = addBox(
+                environment,
+                width + 0.05,
+                0.008,
+                0.024,
+                dashShadowMat,
+                x,
+                groundY + 0.004,
+                ROAD_CENTER_Z
+            );
             shadow.castShadow = false;
             shadow.userData.baseX = x;
             groundMarkers.push(shadow);
-            const dash = addBox(environment, width, 0.032, 0.028,
-                dashMat, x, groundY + 0.03, ROAD_CENTER_Z);
+            const dash = addBox(
+                environment,
+                width,
+                0.006,
+                0.028,
+                dashMat,
+                x,
+                groundY + 0.008,
+                ROAD_CENTER_Z
+            );
             dash.castShadow = false;
             dash.userData.baseX = x;
             groundMarkers.push(dash);
@@ -1972,7 +1988,7 @@ playerShadow.scale.set(1, 0.2, 1);
             shieldVisual.position.set(
                 x,
                 layout.groundY + (28 * scale) + s.py * scale,
-                4.15
+                ROAD_LANE_Z + 0.04
             );
         }
 
