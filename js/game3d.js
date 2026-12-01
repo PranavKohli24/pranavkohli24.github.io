@@ -104,7 +104,7 @@ camera.lookAt(0, 0, 0);
             curb: '#8b8d89', sheen: '#a08e78', windowGlow: 0.14,
             lampGlow: 0.06, stars: false, solarX: 0.76, solarY: 0.70,
             solarColor: '#f8e4b8', solarRadius: 38,
-            fogNear: 20, fogFar: 60
+            fogNear: 24, fogFar: 80
         },
         {
             name: 'Afternoon',
@@ -116,7 +116,7 @@ camera.lookAt(0, 0, 0);
             curb: '#8f8a72', sheen: '#c0a665', windowGlow: 0.06,
             lampGlow: 0.03, stars: false, solarX: 0.78, solarY: 0.35,
             solarColor: '#ffe68a', solarRadius: 52,
-            fogNear: 22, fogFar: 64
+            fogNear: 26, fogFar: 84
         },
         {
             name: 'Evening',
@@ -128,7 +128,7 @@ camera.lookAt(0, 0, 0);
             curb: '#595e6a', sheen: '#b07a5a', windowGlow: 0.7,
             lampGlow: 0.6, stars: false, solarX: 0.80, solarY: 0.78,
             solarColor: '#ff9752', solarRadius: 64,
-            fogNear: 20, fogFar: 62
+            fogNear: 28, fogFar: 88
         },
         {
             name: 'Late Evening',
@@ -140,7 +140,7 @@ camera.lookAt(0, 0, 0);
             curb: '#3e4552', sheen: '#656f80', windowGlow: 0.85,
             lampGlow: 0.95, stars: true, solarX: 0.82, solarY: 0.22,
             solarColor: '#dce4fa', solarRadius: 28,
-            fogNear: 32, fogFar: 96
+            fogNear: 32, fogFar: 92
         }
     ];
 
