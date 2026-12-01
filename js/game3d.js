@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 
 /*
@@ -33,9 +32,14 @@ import * as THREE from 'three';
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    // Slightly lower exposure than before — the old value clipped highlights
+    // on light facades and skin into flat, poster-like color. This keeps
+    // shadow detail and gives materials actual tonal range.
+    renderer.toneMappingExposure = 0.98;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Soft (PCSS-style) shadows instead of hard PCF — this alone is most of
+    // the difference between "rendered toy" and "photographed scene".
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8a93a0);
@@ -190,9 +194,11 @@ camera.lookAt(0, 0, 0);
                 }
             }
 
-            // Heavy mullions and floor plates create a more convincing office facade.
-            g.strokeStyle = 'rgba(8,18,29,0.82)';
-            g.lineWidth = 8;
+            // Mullions and floor plates — thinner and less opaque than before,
+            // so the grid reads as recessed metal framing rather than a bold
+            // outline drawn on top of the glass.
+            g.strokeStyle = 'rgba(8,18,29,0.58)';
+            g.lineWidth = 5;
             for (let x = 0; x <= cols; x++) {
                 g.beginPath(); g.moveTo(x * cw, 0); g.lineTo(x * cw, h); g.stroke();
             }
@@ -756,8 +762,10 @@ camera.lookAt(0, 0, 0);
         const bodyMat = new THREE.MeshStandardMaterial({
             map: facadeTexture,
             color: baseColor,
-            roughness: style === 'glass' ? 0.34 : 0.9,
-            metalness: style === 'glass' ? 0.3 : 0.04
+            // Glossier, slightly less metallic glass reads as glazing catching
+            // direct light rather than a painted-on reflective sticker.
+            roughness: style === 'glass' ? 0.24 : 0.88,
+            metalness: style === 'glass' ? 0.22 : 0.035
         });
         buildingMaterials.push(bodyMat);
         addBox(group, width, height, depth, bodyMat, 0, height / 2, 0);
@@ -866,23 +874,34 @@ camera.lookAt(0, 0, 0);
 
         // Dimmer, less saturated ambient than before — a bright hemisphere
         // light was flattening the whole scene and burying the runner.
-        ambientLight = new THREE.HemisphereLight(0xdbe3e9, 0x44434a, 1.3);
+        // Pulled down a little further: real outdoor ambient fill rarely
+        // competes with direct sun, and the flatter the ambient, the more
+        // the key light's shadows carry the sense of real depth.
+        ambientLight = new THREE.HemisphereLight(0xdbe3e9, 0x44434a, 1.05);
         environment.add(ambientLight);
-        keyLight = new THREE.DirectionalLight(0xffeedb, 1.75);
+        keyLight = new THREE.DirectionalLight(0xffeedb, 1.85);
         keyLight.position.set(-9, 12, 13);
         keyLight.castShadow = true;
-        keyLight.shadow.mapSize.set(1024, 1024);
-        keyLight.shadow.camera.left = -22;
-        keyLight.shadow.camera.right = 22;
-        keyLight.shadow.camera.top = 14;
-        keyLight.shadow.camera.bottom = -14;
-        keyLight.shadow.bias = -0.00025;
+        // Higher-resolution, tightly fitted shadow frustum plus a normal
+        // bias (instead of relying on depth bias alone) — this removes the
+        // jagged, stair-stepped shadow edges that read as "rendered" rather
+        // than photographed.
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.left = -20;
+        keyLight.shadow.camera.right = 20;
+        keyLight.shadow.camera.top = 13;
+        keyLight.shadow.camera.bottom = -13;
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 42;
+        keyLight.shadow.bias = -0.00012;
+        keyLight.shadow.normalBias = 0.028;
+        keyLight.shadow.radius = 2.4;
         environment.add(keyLight);
 
         // Low cool fill from the camera side only — keeps the runner's
         // shadow side from disappearing into dark backgrounds at night
         // without brightening the scene itself.
-        fillLight = new THREE.DirectionalLight(0xaecbe8, 0.45);
+        fillLight = new THREE.DirectionalLight(0xaecbe8, 0.4);
         fillLight.position.set(6, 5, 20);
         environment.add(fillLight);
 
@@ -1272,7 +1291,10 @@ for (let i = 0; i < kerbCount; i++) {
         if (ambientLight) {
             ambientLight.color.set(theme.hemi);
             ambientLight.groundColor.set(theme.groundLight);
-            ambientLight.intensity = index === 3 ? 1.1 : (index === 2 ? 1.15 : 1.3);
+            // Scaled down from the old 1.1–1.3 range to sit under the key
+            // light rather than beside it — direct sun now does the modeling,
+            // ambient just keeps shadow cores from going pure black.
+            ambientLight.intensity = index === 3 ? 0.88 : (index === 2 ? 0.92 : 1.05);
         }
         if (keyLight) {
             keyLight.color.set(theme.sunlight);
@@ -1282,7 +1304,7 @@ for (let i = 0; i < kerbCount; i++) {
         if (fillLight) {
             // Fill stays low and roughly constant — it's there to keep the
             // runner's far side readable, not to light the scene.
-            fillLight.intensity = index === 3 ? 0.38 : 0.45;
+            fillLight.intensity = index === 3 ? 0.34 : 0.4;
         }
         if (skyMaterial) {
             const previous = skyMaterial.map;
@@ -1357,21 +1379,24 @@ for (let i = 0; i < kerbCount; i++) {
         characterLayer.add(group);
         player = group;
 
-        const skin = mat('#b77b5e', 0.86);
-        const skinShade = mat('#8d5844', 0.9);
+        // Skin and hair pulled off their old near-matte roughness — real skin
+        // and hair both carry a soft highlight under direct light, which is
+        // one of the strongest "cartoon vs. photographic" tells at this scale.
+        const skin = mat('#b77b5e', 0.56);
+        const skinShade = mat('#8d5844', 0.62);
         // A warm stone shirt instead of near-white — the old tone washed
         // out against pale skies. This keeps enough value contrast to read
         // against every round's background, bright or dark, without going flat.
-        const shirt = mat('#d8cfb9', 0.88);
-        const shirtShadow = mat('#aea386', 0.86);
-        const shirtSeam = mat('#948a71', 0.9);
-        const pants = mat('#202832', 0.92);
-        const pantsHighlight = mat('#39424b', 0.88);
-        const shoes = mat('#1b2026', 0.72, 0.08);
-        const hair = mat('#171719', 0.98);
-        const hairHighlight = mat('#29282a', 0.94);
-        const backpack = mat('#20272e', 0.91);
-        const backpackTrim = mat('#59616a', 0.82, 0.1);
+        const shirt = mat('#d8cfb9', 0.74);
+        const shirtShadow = mat('#aea386', 0.78);
+        const shirtSeam = mat('#948a71', 0.82);
+        const pants = mat('#202832', 0.82);
+        const pantsHighlight = mat('#39424b', 0.78);
+        const shoes = mat('#1b2026', 0.52, 0.12);
+        const hair = mat('#171719', 0.42, 0.05);
+        const hairHighlight = mat('#29282a', 0.46, 0.05);
+        const backpack = mat('#20272e', 0.78, 0.05);
+        const backpackTrim = mat('#59616a', 0.68, 0.14);
 
         // Backpack with padded body, outer pocket, seams and shoulder straps.
         const bag = new THREE.Group();
@@ -1576,11 +1601,14 @@ playerShadow.scale.set(1, 0.2, 1);
     function createObstacle(o) {
         const group = new THREE.Group();
         const scale = layout.scale;
-        const cardboard = mat('#bd9569', 0.92);
-        const cardboardSide = mat('#76543a', 0.94);
-        const tape = mat('#d9bd85', 0.78);
-        const darkMetal = mat('#354654', 0.34, 0.52);
-        const hazardRed = mat('#a84343', 0.56, 0.18);
+        const cardboard = mat('#bd9569', 0.86);
+        const cardboardSide = mat('#76543a', 0.9);
+        const tape = mat('#d9bd85', 0.62);
+        // Brushed-metal look needs more contrast between roughness and
+        // metalness than a mid-value guess — pushed toward an actual metal
+        // response (lower roughness, higher metalness) instead of plastic.
+        const darkMetal = mat('#354654', 0.26, 0.74);
+        const hazardRed = mat('#a84343', 0.42, 0.1);
 
         if (o.type === 'crate') {
             // A corrugated parcel with taped seams, reinforced corners and a shipping label.
@@ -1678,9 +1706,9 @@ playerShadow.scale.set(1, 0.2, 1);
         } else {
             // Heavy rubber pressure ball with raised seam rings and reflective panels.
             const ball = mesh(new THREE.SphereGeometry(0.62, 32, 24),
-                mat('#873f3b', 0.46, 0.12), group, { x: 0, y: 0.62, z: 0 });
+                mat('#873f3b', 0.58, 0.05), group, { x: 0, y: 0.62, z: 0 });
             ball.scale.set(1.12, 0.95, 0.95);
-            const seamMat = mat('#d6b29a', 0.52, 0.16);
+            const seamMat = mat('#d6b29a', 0.6, 0.08);
             const seam1 = mesh(new THREE.TorusGeometry(0.48, 0.025, 8, 40), seamMat,
                 group, { x: 0, y: 0.62, z: 0.43 });
             seam1.scale.set(1.15, 1.0, 0.72);
