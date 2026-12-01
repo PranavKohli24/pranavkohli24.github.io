@@ -934,9 +934,12 @@ camera.lookAt(0, 0, 0);
         companies.forEach((building, i) => {
             const x = -span / 2 + (i + 0.5) * span / companies.length;
             const office = addOfficeBuilding(
-                environment, x, groundY + 0.02,
-                building.w, building.h,
-                -16.5 - (i % 3) * 1.05,
+                environment,
+                x,
+                groundY + 0.17,
+                building.w,
+                building.h,
+                4.35 + (i % 3) * 0.12,
                 { ...building, depth: 1.25 }
             );
             addSceneryTrack(office, x, span, 0.16);
@@ -967,7 +970,7 @@ camera.lookAt(0, 0, 0);
         // Street lamps are landmarks in the foreground, with restrained glow.
         for (const x of [-span * 0.43, -span * 0.16, span * 0.12, span * 0.39]) {
             const lampGroup = new THREE.Group();
-            lampGroup.position.set(x, groundY, -2.1);
+            lampGroup.position.set(x, groundY + 0.17, 3.75);
             environment.add(lampGroup);
             const poleMat = mat('#35414a', 0.38, 0.58);
             addBox(lampGroup, 0.065, 3.15, 0.075, poleMat, 0, 1.575, 0);
@@ -988,7 +991,7 @@ camera.lookAt(0, 0, 0);
         // drainage channel and lane paint.  The extra Z separation is what
         // makes the road read as a constructed 3D environment in side view.
         // -----------------------------------------------------------------
-        const roadThickness = 0.72;
+        const roadThickness = 1.35;
 const bottomY = groundY - roadThickness;
 
 const sidewalkHeight = 0.43;
@@ -1006,7 +1009,7 @@ const roadHeight = roadTop - bottomY;
             roadSpan,
             roadHeight + 0.12,
             ROAD_DEPTH + 0.24,
-            mat('#20262b', 0.96, 0.01),
+            mat('#292e32', 0.96, 0.01),
             0,
             roadCenter - 0.12,
             ROAD_CENTER_Z
@@ -1083,7 +1086,7 @@ const sidewalk = addBox(
     environment,
     roadSpan,
     sidewalkHeight,
-    0.62,
+    0.72,
     sidewalkMaterial,
     0,
     sidewalkTop - sidewalkHeight / 2,
@@ -1097,12 +1100,12 @@ sidewalk.receiveShadow = true;
 const pathLip = addBox(
     environment,
     roadSpan,
+    0.012,
     0.025,
-    0.055,
-    mat('#d3d4cf', 0.76),
+    mat('#b9bfba', 0.82),
     0,
-    sidewalkTop + 0.013,
-    sidewalkZ - 0.25
+    sidewalkTop + 0.007,
+    sidewalkZ - 0.34
 );
 
 pathLip.castShadow = false;
@@ -1145,66 +1148,6 @@ for (let i = 0; i < kerbCount; i++) {
     groundMarkers.push(segment);
 }
 
-// Drainage channel on the road side of the kerb.
-const gutterDepth = 0.18;
-const gutterZ = roadNearEdgeZ - 0.11;
-
-const gutter = addBox(
-    environment,
-    roadSpan,
-    0.052,
-    gutterDepth,
-    mat('#272e32', 0.92),
-    0,
-    roadTop - 0.026,
-    gutterZ
-);
-
-gutter.castShadow = false;
-
-const grateMat = mat('#687176', 0.7, 0.18);
-const grateBarMat = mat('#30383d', 0.76, 0.24);
-
-for (let i = 0; i < 10; i++) {
-    const x = -roadSpan * 0.46 + i * roadSpan * 0.102;
-
-    const grate = new THREE.Group();
-
-    grate.position.set(
-        x,
-        roadTop + 0.011,
-        gutterZ
-    );
-
-    environment.add(grate);
-
-    addBox(
-        grate,
-        0.58,
-        0.018,
-        0.15,
-        grateMat,
-        0,
-        0,
-        0
-    );
-
-    for (let k = 0; k < 7; k++) {
-        addBox(
-            grate,
-            0.018,
-            0.024,
-            0.052,
-            grateBarMat,
-            -0.24 + k * 0.08,
-            0,
-            0.012
-        );
-    }
-
-    grate.userData.baseX = x;
-    groundMarkers.push(grate);
-        }
 
         // Subtle road repairs and reflected light, kept low-contrast under gameplay.
         roadSheenMaterial = new THREE.MeshBasicMaterial({
