@@ -112,7 +112,7 @@ camera.lookAt(0, 0, 0);
             hemi: '#d7dee3', groundLight: '#4a4951', sunlight: '#f0dcae',
             sunIntensity: 1.4, buildingTint: '#9aa0a6', road: '#6b7379',
             curb: '#8b8d89', sheen: '#a08e78', windowGlow: 0.14,
-            lampGlow: 0.06, stars: false, solarX: 0.76, solarY: 0.70,
+            lampGlow: 0.06, stars: false, solarX: 0.76, solarY: 0.58,
             solarColor: '#f8e4b8', solarRadius: 38,
             fogNear: 24, fogFar: 80
         },
@@ -136,7 +136,7 @@ camera.lookAt(0, 0, 0);
             hemi: '#a08f92', groundLight: '#2e2c38', sunlight: '#ff9d5e',
             sunIntensity: 1.25, buildingTint: '#827c8a', road: '#5e636e',
             curb: '#595e6a', sheen: '#b07a5a', windowGlow: 0.7,
-            lampGlow: 0.6, stars: false, solarX: 0.80, solarY: 0.78,
+            lampGlow: 0.6, stars: false, solarX: 0.80, solarY: 0.58,
             solarColor: '#ff9752', solarRadius: 64,
             fogNear: 28, fogFar: 88
         },
@@ -922,14 +922,14 @@ camera.lookAt(0, 0, 0);
         layout = { scale, worldWidth, groundY, LW: s.LW, LH: s.LH, GY: s.GY };
 
         camera.left = -worldWidth / 2;
-        // Shift the visible window up (not the camera itself) so the sky has
-        // room for the sun without clipping, using the spare black gap that
-        // used to sit below the road. This moves all game content down on
-        // screen by the same amount.
-        const VERTICAL_SHIFT = 1.2;
+        // Give the sky extra room at the top (for the sun) without trimming
+        // nearly as much off the bottom — trimming the bottom too aggressively
+        // was clipping the thin road-lane dashes out of the visible window.
+        const SKY_HEADROOM = 1.6;   // extra space added above
+        const GROUND_TRIM = 0.3;    // how much of the old bottom gap we remove
         camera.right = worldWidth / 2;
-        camera.top = 5 + VERTICAL_SHIFT;
-        camera.bottom = -5 + VERTICAL_SHIFT;
+        camera.top = 5 + SKY_HEADROOM;
+        camera.bottom = -5 + GROUND_TRIM;
         camera.updateProjectionMatrix();
 
         // Dimmer, less saturated ambient than before — a bright hemisphere
@@ -1393,8 +1393,18 @@ for (let i = 0; i < kerbCount; i++) {
                 sunTargetOpacity = 0;
             } else {
                 sunTargetX = (theme.solarX - 0.5) * layout.worldWidth;
-                sunTargetY = 5 - theme.solarY * 10;
                 sunTargetScale = (theme.solarRadius || 50) / 18;
+
+                // Map solarY against the camera's ACTUAL current top/bottom
+                // (not a hardcoded ±5) so this stays correct no matter how
+                // the frustum is shifted, and clamp so the sprite's own size
+                // can never poke past the top edge of the frame.
+                const frustumHeight = camera.top - camera.bottom;
+                const rawY = camera.top - theme.solarY * frustumHeight;
+                const halfSunHeight = sunTargetScale / 2;
+                const maxY = camera.top - halfSunHeight - 0.15; // small margin
+                sunTargetY = Math.min(rawY, maxY);
+
                 sunTargetOpacity = 1;
                 sunSprite.material.color.set(theme.solarColor || '#fff2cf');
             }
