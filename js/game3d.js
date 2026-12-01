@@ -46,7 +46,13 @@ import * as THREE from 'three';
     scene.fog = new THREE.Fog(0x8a93a0, 22, 62);
 
     // Keep the camera orthographic, with a slight downward viewing angle.
-const CAMERA_TILT_HEIGHT = 4.0;
+    const CAMERA_TILT_HEIGHT = 4.0;
+    // How far behind the farthest background building the sun sprite sits.
+    // Far buildings can reach z ≈ -29.3, so this must be well past that.
+    const SUN_Z = -34;
+    // Background towers sit lower than before so open sky shows above
+    // the skyline instead of buildings filling the frame edge-to-edge.
+    const FAR_BUILDING_SINK = 1.3;
 
 const ROAD_LANE_Z = 0.7;
 const ROAD_CENTER_Z = -0.1;
@@ -118,8 +124,8 @@ camera.lookAt(0, 0, 0);
             hemi: '#f0e7b8', groundLight: '#52503f', sunlight: '#ffe79a',
             sunIntensity: 1.7, buildingTint: '#a39d82', road: '#75756a',
             curb: '#8f8a72', sheen: '#c0a665', windowGlow: 0.06,
-            lampGlow: 0.03, stars: false, solarX: 0.78, solarY: 0.35,
-            solarColor: '#ffe68a', solarRadius: 52,
+            lampGlow: 0.03, stars: false, solarX: 0.5, solarY: 0.07,
+            solarColor: '#ffe68a', solarRadius: 60,
             fogNear: 26, fogFar: 84
         },
         {
@@ -349,6 +355,13 @@ camera.lookAt(0, 0, 0);
                 g.arc(sx, sy, radius * 0.40, 0, Math.PI * 2);
                 g.fillStyle = solarColor;
                 g.fill();
+
+                // A near-white hot core — a real sun's center reads closer
+                // to white than to a flat saturated color.
+                g.beginPath();
+                g.arc(sx, sy, radius * 0.18, 0, Math.PI * 2);
+                g.fillStyle = 'rgba(255,255,255,0.85)';
+                g.fill();
             }
 
             // Thin high cloud streaks keep the sky from looking like a flat gradient.
@@ -370,13 +383,25 @@ camera.lookAt(0, 0, 0);
     function sunGlowTexture() {
         return makeCanvasTexture((g, w, h) => {
             const cx = w / 2, cy = h / 2;
-            const grad = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
-            grad.addColorStop(0, 'rgba(255,255,255,1)');
-            grad.addColorStop(0.18, 'rgba(255,255,255,0.95)');
-            grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-            grad.addColorStop(0.6, 'rgba(255,255,255,0.12)');
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = grad;
+
+            // Soft atmospheric glow.
+            const outer = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+            outer.addColorStop(0, 'rgba(255,255,255,0.55)');
+            outer.addColorStop(0.28, 'rgba(255,255,255,0.32)');
+            outer.addColorStop(0.55, 'rgba(255,255,255,0.12)');
+            outer.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = outer;
+            g.fillRect(0, 0, w, h);
+
+            // Sharp, bright disc at the centre — this is what reads as an
+            // actual sun instead of a diffuse glow with no real body.
+            const discRadius = w * 0.16;
+            const disc = g.createRadialGradient(cx, cy, 0, cx, cy, discRadius);
+            disc.addColorStop(0, 'rgba(255,255,255,1)');
+            disc.addColorStop(0.55, 'rgba(255,250,235,0.98)');
+            disc.addColorStop(0.85, 'rgba(255,238,205,0.85)');
+            disc.addColorStop(1, 'rgba(255,238,205,0)');
+            g.fillStyle = disc;
             g.fillRect(0, 0, w, h);
         }, 256, 256);
     }
@@ -948,7 +973,7 @@ camera.lookAt(0, 0, 0);
             blending: THREE.AdditiveBlending, depthWrite: false, fog: false
         }));
         sunSprite.renderOrder = -3;
-        sunSprite.position.set(0, 0, -28.5);
+        sunSprite.position.set(0, 0, SUN_Z);
         environment.add(sunSprite);
         lastSunTime = clock.getElapsedTime();
 
@@ -971,7 +996,7 @@ camera.lookAt(0, 0, 0);
             const width = 1.85 + seedW * 1.7;
             const height = 2.1 + seedH * 2.35;
             const tower = addOfficeBuilding(
-                environment, x, groundY + 0.04, width, height,
+                environment, x, groundY + 0.04 - FAR_BUILDING_SINK, width, height,
                 -25.5 - seedZ * 3.8,
                 { style: seedH > 0.6 ? 'concrete' : 'glass', tint: farTints[i % farTints.length], depth: 0.85 }
             );
@@ -2082,7 +2107,7 @@ playerShadow.scale.set(1, 0.2, 1);
         sunCurY = THREE.MathUtils.damp(sunCurY, sunTargetY, 2.2, dt);
         sunCurScale = THREE.MathUtils.damp(sunCurScale, sunTargetScale, 2.2, dt);
         sunCurOpacity = THREE.MathUtils.damp(sunCurOpacity, sunTargetOpacity, 3, dt);
-        sunSprite.position.set(sunCurX, sunCurY, -28.5);
+        sunSprite.position.set(sunCurX, sunCurY, SUN_Z);
         sunSprite.scale.set(sunCurScale, sunCurScale, 1);
         sunSprite.material.opacity = sunCurOpacity;
         sunSprite.visible = sunCurOpacity > 0.01;
