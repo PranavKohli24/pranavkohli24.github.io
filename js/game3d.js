@@ -922,9 +922,14 @@ camera.lookAt(0, 0, 0);
         layout = { scale, worldWidth, groundY, LW: s.LW, LH: s.LH, GY: s.GY };
 
         camera.left = -worldWidth / 2;
+        // Shift the visible window up (not the camera itself) so the sky has
+        // room for the sun without clipping, using the spare black gap that
+        // used to sit below the road. This moves all game content down on
+        // screen by the same amount.
+        const VERTICAL_SHIFT = 1.2;
         camera.right = worldWidth / 2;
-        camera.top = 5;
-        camera.bottom = -5;
+        camera.top = 5 + VERTICAL_SHIFT;
+        camera.bottom = -5 + VERTICAL_SHIFT;
         camera.updateProjectionMatrix();
 
         // Dimmer, less saturated ambient than before — a bright hemisphere
