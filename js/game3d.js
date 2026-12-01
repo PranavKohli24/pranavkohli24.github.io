@@ -964,7 +964,7 @@ camera.lookAt(0, 0, 0);
         const shrubMat = mat('#43584c', 0.96);
         for (const x of [-span * 0.31, -span * 0.04, span * 0.23, span * 0.46]) {
             const planter = new THREE.Group();
-            planter.position.set(x, groundY, -2.25);
+            planter.position.set(x, groundY, -2);
             environment.add(planter);
             addBox(planter, 1.35, 0.38, 0.72, planterMat, 0, 0.19, 0);
             for (let k = 0; k < 3; k++) {
