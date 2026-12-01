@@ -993,6 +993,7 @@ camera.lookAt(0, 0, 0);
             lamp.castShadow = false;
             addSceneryTrack(lampGroup, x, span, 0.42);
         }
+        
 
         // -----------------------------------------------------------------
         // FOREGROUND STREET: layered road bed, raised tiled footpath, kerb,
