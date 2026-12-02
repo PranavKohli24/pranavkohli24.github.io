@@ -1312,10 +1312,15 @@ for (let i = 0; i < kerbCount; i++) {
                 0.024,
                 dashShadowMat,
                 x,
-                groundY + 0.004,
+                groundY + 0.02,
                 ROAD_CENTER_Z
             );
             shadow.castShadow = false;
+            // The key light's shadow normalBias (0.028) is taller than this
+            // decal, so leaving receiveShadow on was letting the road's own
+            // shadow swallow the thin dash, making it blend into the dark
+            // asphalt and effectively vanish.
+            shadow.receiveShadow = false;
             shadow.userData.baseX = x;
             groundMarkers.push(shadow);
             const dash = addBox(
@@ -1325,10 +1330,11 @@ for (let i = 0; i < kerbCount; i++) {
                 0.028,
                 dashMat,
                 x,
-                groundY + 0.008,
+                groundY + 0.03,
                 ROAD_CENTER_Z
             );
             dash.castShadow = false;
+            dash.receiveShadow = false;
             dash.userData.baseX = x;
             groundMarkers.push(dash);
         }
