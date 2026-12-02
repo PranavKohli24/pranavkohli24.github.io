@@ -56,7 +56,7 @@ import * as THREE from 'three';
 
 const ROAD_LANE_Z = 0.7;
 const ROAD_CENTER_Z = -0.1;
-const ROAD_DEPTH = 6.0;
+const ROAD_DEPTH = 7.0;
 
 const camera = new THREE.OrthographicCamera(-10, 10, 5, -5, 0.1, 120);
 camera.position.set(0, CAMERA_TILT_HEIGHT, 32);
