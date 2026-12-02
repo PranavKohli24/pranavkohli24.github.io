@@ -323,14 +323,16 @@ camera.lookAt(0, 0, 0);
 
             const sx = w * (theme.solarX || 0.78);
             const sy = h * (theme.solarY || 0.42);
-            const solarColor = theme.solarColor || '#fff0d8';
-            const halo = g.createRadialGradient(sx, sy, 5, sx, sy, theme.stars ? 150 : 190);
-            halo.addColorStop(0, theme.stars ? 'rgba(170,198,255,0.2)' : 'rgba(255,231,190,0.34)');
-            halo.addColorStop(1, 'rgba(255,231,190,0)');
-            g.fillStyle = halo;
-            g.fillRect(0, 0, w, h);
 
             if (theme.stars) {
+                // Faint halo still suits the moon, since the moon has no
+                // separate sprite of its own.
+                const halo = g.createRadialGradient(sx, sy, 5, sx, sy, 150);
+                halo.addColorStop(0, 'rgba(170,198,255,0.2)');
+                halo.addColorStop(1, 'rgba(255,231,190,0)');
+                g.fillStyle = halo;
+                g.fillRect(0, 0, w, h);
+
                 for (let i = 0; i < 145; i++) {
                     const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * w;
                     const y = (Math.sin(i * 37.1 + 2) * 0.5 + 0.5) * h * 0.72;
@@ -343,26 +345,11 @@ camera.lookAt(0, 0, 0);
                 g.beginPath(); g.arc(sx, sy, 27, 0, Math.PI * 2); g.fill();
                 g.fillStyle = theme.skyTop;
                 g.beginPath(); g.arc(sx + 11, sy - 8, 24, 0, Math.PI * 2); g.fill();
-            } else {
-                const radius = theme.solarRadius || (theme.name === 'Afternoon' ? 76 : 48);
-                const sun = g.createRadialGradient(sx, sy, 2, sx, sy, radius * 2.8);
-                sun.addColorStop(0, solarColor);
-                sun.addColorStop(0.35, 'rgba(255,238,205,0.72)');
-                sun.addColorStop(1, 'rgba(255,226,184,0)');
-                g.fillStyle = sun;
-                g.fillRect(sx - radius * 2.8, sy - radius * 2.8, radius * 5.6, radius * 5.6);
-                g.beginPath();
-                g.arc(sx, sy, radius * 0.40, 0, Math.PI * 2);
-                g.fillStyle = solarColor;
-                g.fill();
-
-                // A near-white hot core — a real sun's center reads closer
-                // to white than to a flat saturated color.
-                g.beginPath();
-                g.arc(sx, sy, radius * 0.18, 0, Math.PI * 2);
-                g.fillStyle = 'rgba(255,255,255,0.85)';
-                g.fill();
             }
+            // The actual sun (disc + glow) is no longer baked into this
+            // texture at all — sunSprite is the single source of the sun's
+            // body and position now, so the two can never show up twice or
+            // drift apart when solarX/solarY/solarRadius are tuned.
 
             // Thin high cloud streaks keep the sky from looking like a flat gradient.
             if (!theme.stars) {
@@ -926,7 +913,7 @@ camera.lookAt(0, 0, 0);
         // nearly as much off the bottom — trimming the bottom too aggressively
         // was clipping the thin road-lane dashes out of the visible window.
         const SKY_HEADROOM = 1.6;   // extra space added above
-        const GROUND_TRIM = 0.1;    // how much of the old bottom gap we remove
+        const GROUND_TRIM = 0;    // how much of the old bottom gap we remove
         camera.right = worldWidth / 2;
         camera.top = 5 + SKY_HEADROOM;
         camera.bottom = -5 + GROUND_TRIM;
