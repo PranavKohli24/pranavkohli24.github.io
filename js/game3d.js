@@ -124,7 +124,7 @@ camera.lookAt(0, 0, 0);
             hemi: '#f0e7b8', groundLight: '#52503f', sunlight: '#ffe79a',
             sunIntensity: 1.7, buildingTint: '#a39d82', road: '#75756a',
             curb: '#8f8a72', sheen: '#c0a665', windowGlow: 0.06,
-            lampGlow: 0.03, stars: false, solarX: 0.5, solarY: 0.07,
+            lampGlow: 0.03, stars: false, solarX: 0.6, solarY: 0.48,
             solarColor: '#ffe68a', solarRadius: 60,
             fogNear: 26, fogFar: 84
         },
@@ -926,7 +926,7 @@ camera.lookAt(0, 0, 0);
         // nearly as much off the bottom — trimming the bottom too aggressively
         // was clipping the thin road-lane dashes out of the visible window.
         const SKY_HEADROOM = 1.6;   // extra space added above
-        const GROUND_TRIM = 0.3;    // how much of the old bottom gap we remove
+        const GROUND_TRIM = 0.1;    // how much of the old bottom gap we remove
         camera.right = worldWidth / 2;
         camera.top = 5 + SKY_HEADROOM;
         camera.bottom = -5 + GROUND_TRIM;
