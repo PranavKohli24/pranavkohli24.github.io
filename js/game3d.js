@@ -393,6 +393,50 @@ camera.lookAt(0, 0, 0);
         }, 256, 256);
     }
 
+    function cardboardTexture() {
+        return makeCanvasTexture((g, w, h) => {
+            const base = g.createLinearGradient(0, 0, w, h);
+            base.addColorStop(0, '#c9a877');
+            base.addColorStop(0.5, '#b5926059');
+            base.addColorStop(0.5, '#b89468');
+            base.addColorStop(1, '#a87f54');
+            g.fillStyle = base;
+            g.fillRect(0, 0, w, h);
+
+            // Corrugation: fine repeating ridges, the single biggest cue that
+            // reads as "cardboard" rather than flat painted brown.
+            g.strokeStyle = 'rgba(90,62,34,0.16)';
+            g.lineWidth = 2;
+            for (let x = -h; x < w + h; x += 9) {
+                g.beginPath();
+                g.moveTo(x, 0);
+                g.lineTo(x + h, h);
+                g.stroke();
+            }
+            g.strokeStyle = 'rgba(255,240,210,0.10)';
+            for (let x = -h + 4; x < w + h; x += 9) {
+                g.beginPath();
+                g.moveTo(x, 0);
+                g.lineTo(x + h, h);
+                g.stroke();
+            }
+
+            // Fiber speckle + a few worn/scuffed patches.
+            for (let i = 0; i < 3000; i++) {
+                const x = Math.random() * w, y = Math.random() * h;
+                g.fillStyle = Math.random() > 0.5 ? 'rgba(70,48,28,0.08)' : 'rgba(235,210,170,0.07)';
+                g.fillRect(x, y, 1.5, 1.5);
+            }
+            for (let i = 0; i < 6; i++) {
+                const x = Math.random() * w, y = Math.random() * h;
+                g.fillStyle = 'rgba(60,40,24,0.09)';
+                g.beginPath();
+                g.ellipse(x, y, 30 + Math.random() * 60, 18 + Math.random() * 30, Math.random() * Math.PI, 0, Math.PI * 2);
+                g.fill();
+            }
+        }, 512, 512);
+    }
+
     function concreteTexture() {
         return makeCanvasTexture((g, w, h) => {
             g.fillStyle = '#4a4e53';
@@ -659,34 +703,74 @@ camera.lookAt(0, 0, 0);
         }, 1024, 512);
     }
 
-    function labelTexture(label, bg = '#142b3b', fg = '#fff4d7') {
+    function roundedRectPath(g, x, y, w, h, r) {
+        g.beginPath();
+        g.moveTo(x + r, y);
+        g.arcTo(x + w, y, x + w, y + h, r);
+        g.arcTo(x + w, y + h, x, y + h, r);
+        g.arcTo(x, y + h, x, y, r);
+        g.arcTo(x, y, x + w, y, r);
+        g.closePath();
+    }
+
+    function shadeColor(hex, percent) {
+        const c = hex.replace('#', '');
+        const num = parseInt(c.length === 3 ? c.split('').map(ch => ch + ch).join('') : c, 16);
+        const clamp = v => Math.max(0, Math.min(255, v));
+        const r = clamp((num >> 16) + Math.round(2.55 * percent));
+        const gr = clamp(((num >> 8) & 0xff) + Math.round(2.55 * percent));
+        const b = clamp((num & 0xff) + Math.round(2.55 * percent));
+        return `rgb(${r},${gr},${b})`;
+    }
+
+    function labelTexture(label, bg = '#1c2b36', fg = '#f4ecd8') {
         return makeCanvasTexture((g, w, h) => {
             const text = String(label || 'RESUME').trim().toUpperCase();
-            const gradient = g.createLinearGradient(0, 0, 0, h);
-            gradient.addColorStop(0, bg);
-            gradient.addColorStop(1, '#101d2a');
-            g.fillStyle = gradient;
+
+            const backdrop = g.createLinearGradient(0, 0, 0, h);
+            backdrop.addColorStop(0, '#2a3038');
+            backdrop.addColorStop(1, '#14181d');
+            g.fillStyle = backdrop;
             g.fillRect(0, 0, w, h);
 
-            // Bright double keyline separates the label from the obstacle surface.
-            g.strokeStyle = '#f4c96c';
-            g.lineWidth = 20;
-            g.strokeRect(12, 12, w - 24, h - 24);
-            g.strokeStyle = 'rgba(255,255,255,0.46)';
-            g.lineWidth = 5;
-            g.strokeRect(34, 34, w - 68, h - 68);
+            // Rounded plaque instead of a hard-edged painted rectangle.
+            const margin = 26, radius = 34;
+            const plaqueW = w - margin * 2, plaqueH = h - margin * 2;
+            const plaqueGrad = g.createLinearGradient(0, margin, 0, h - margin);
+            plaqueGrad.addColorStop(0, bg);
+            plaqueGrad.addColorStop(1, shadeColor(bg, -16));
+            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
+            g.fillStyle = plaqueGrad;
+            g.fill();
 
-            // Wrap long obstacle phrases instead of shrinking them into tiny text.
+            g.save();
+            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
+            g.clip();
+            const sheen = g.createLinearGradient(0, margin, 0, h * 0.42);
+            sheen.addColorStop(0, 'rgba(255,255,255,0.10)');
+            sheen.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = sheen;
+            g.fillRect(margin, margin, plaqueW, h * 0.42);
+            g.restore();
+
+            g.lineWidth = 3;
+            g.strokeStyle = 'rgba(244,201,112,0.55)';
+            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
+            g.stroke();
+
+            // Wrap text with a cleaner sans-serif weight (no Arial Black).
             const words = text.split(/\s+/).filter(Boolean);
-            let fontSize = 270;
+            const maxTextWidth = w - margin * 2 - 70;
+            let fontSize = 210;
+            const font = size => `800 ${size}px 'Helvetica Neue', Arial, sans-serif`;
+            g.font = font(fontSize);
             let lines = [text];
-            g.font = `900 ${fontSize}px Arial Black, Arial, sans-serif`;
-            const maxTextWidth = w - 110;
             if (g.measureText(text).width > maxTextWidth) {
                 lines = [];
                 let current = '';
                 for (const word of words) {
                     const candidate = current ? `${current} ${word}` : word;
+                    g.font = font(fontSize);
                     if (current && g.measureText(candidate).width > maxTextWidth) {
                         lines.push(current);
                         current = word;
@@ -696,38 +780,33 @@ camera.lookAt(0, 0, 0);
                 }
                 if (current) lines.push(current);
                 if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
-                fontSize = lines.length === 2 ? 210 : 176;
+                fontSize = lines.length === 2 ? 165 : 135;
+            }
+            g.font = font(fontSize);
+            while (lines.some(line => g.measureText(line).width > maxTextWidth) && fontSize > 105) {
+                fontSize -= 6;
+                g.font = font(fontSize);
             }
 
-            g.font = `900 ${fontSize}px Arial Black, Arial, sans-serif`;
-            while (lines.some(line => g.measureText(line).width > maxTextWidth) && fontSize > 140) {
-                fontSize -= 8;
-                g.font = `900 ${fontSize}px Arial Black, Arial, sans-serif`;
-            }
-
-            const lineHeight = fontSize * 0.98;
+            const lineHeight = fontSize * 1.1;
             const totalHeight = lineHeight * lines.length;
-            const firstY = h * 0.51 - totalHeight / 2 + lineHeight / 2;
+            const firstY = h * 0.5 - totalHeight / 2 + lineHeight / 2;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
-            g.lineJoin = 'round';
-            g.shadowColor = 'rgba(0,0,0,0.95)';
-            g.shadowBlur = 16;
-            g.shadowOffsetY = 6;
+            g.shadowColor = 'rgba(0,0,0,0.45)';
+            g.shadowBlur = 10;
+            g.shadowOffsetY = 4;
+            g.fillStyle = fg;
             lines.forEach((line, index) => {
-                const y = firstY + index * lineHeight;
-                g.lineWidth = Math.max(16, fontSize * 0.12);
-                g.strokeStyle = '#000000';
-                g.strokeText(line, w / 2, y, maxTextWidth);
-                g.fillStyle = '#ffffff';
-                g.fillText(line, w / 2, y, maxTextWidth);
+                g.fillText(line, w / 2, firstY + index * lineHeight, maxTextWidth);
             });
             g.shadowBlur = 0;
             g.shadowOffsetY = 0;
 
-            // Small bright marker makes each label read as a deliberate game prop.
+            // Small accent chip instead of a full-width painted stripe.
             g.fillStyle = '#f4c96c';
-            g.fillRect(w * 0.08, h - 54, w * 0.84, 9);
+            roundedRectPath(g, w / 2 - 70, h - margin - 24, 140, 8, 4);
+            g.fill();
         }, 1024, 512);
     }
 
@@ -747,26 +826,32 @@ camera.lookAt(0, 0, 0);
             g.fillStyle = reflection;
             g.fillRect(0, 0, w * 0.35, h);
 
-            g.strokeStyle = final ? 'rgba(255,219,153,0.92)' : 'rgba(223,241,249,0.88)';
-            g.lineWidth = 12;
-            g.strokeRect(15, 15, w - 30, h - 30);
-            g.strokeStyle = 'rgba(255,255,255,0.16)';
-            g.lineWidth = 3;
-            g.strokeRect(32, 32, w - 64, h - 64);
+            const margin = 20, radius = 22;
+            roundedRectPath(g, margin, margin, w - margin * 2, h - margin * 2, radius);
+            g.lineWidth = 6;
+            g.strokeStyle = final ? 'rgba(255,219,153,0.85)' : 'rgba(223,241,249,0.8)';
+            g.stroke();
+            roundedRectPath(g, margin + 14, margin + 14, w - (margin + 14) * 2, h - (margin + 14) * 2, radius * 0.7);
+            g.lineWidth = 2;
+            g.strokeStyle = 'rgba(255,255,255,0.14)';
+            g.stroke();
 
             const text = String(label || 'OFFER').toUpperCase();
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             let fontSize = text.length > 9 ? 78 : text.length > 6 ? 92 : 112;
-            g.font = `900 ${fontSize}px Arial, sans-serif`;
+            g.font = `800 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
             while (g.measureText(text).width > w - 86 && fontSize > 46) {
                 fontSize -= 4;
-                g.font = `900 ${fontSize}px Arial, sans-serif`;
+                g.font = `800 ${fontSize}px 'Helvetica Neue', Arial, sans-serif`;
             }
-            g.fillStyle = 'rgba(0,0,0,0.32)';
-            g.fillText(text, w / 2 + 3, h * 0.51 + 5);
+            g.shadowColor = 'rgba(0,0,0,0.4)';
+            g.shadowBlur = 8;
+            g.shadowOffsetY = 3;
             g.fillStyle = final ? '#ffe4a8' : '#f4f7f7';
             g.fillText(text, w / 2, h * 0.51);
+            g.shadowBlur = 0;
+            g.shadowOffsetY = 0;
 
             g.fillStyle = final ? 'rgba(255,224,164,0.9)' : 'rgba(221,239,247,0.78)';
             g.fillRect(w * 0.28, h * 0.67, w * 0.44, 5);
@@ -1718,14 +1803,17 @@ playerShadow.scale.set(1, 0.2, 1);
     function createObstacle(o) {
         const group = new THREE.Group();
         const scale = layout.scale;
-        const cardboard = mat('#bd9569', 0.86);
-        const cardboardSide = mat('#76543a', 0.9);
-        const tape = mat('#d9bd85', 0.62);
+        const cardboard = new THREE.MeshStandardMaterial({
+            map: cardboardTexture(), color: '#c7a87c', roughness: 0.93, metalness: 0.015
+        });
+        const cardboardSide = mat('#5e4430', 0.95);
+        const tape = mat('#e9d19a', 0.48, 0.04);
         // Brushed-metal look needs more contrast between roughness and
         // metalness than a mid-value guess — pushed toward an actual metal
         // response (lower roughness, higher metalness) instead of plastic.
         const darkMetal = mat('#354654', 0.26, 0.74);
-        const hazardRed = mat('#a84343', 0.42, 0.1);
+        const hazardRed = mat('#b6513f', 0.38, 0.12);
+
 
         if (o.type === 'crate') {
             // A corrugated parcel with taped seams, reinforced corners and a shipping label.
@@ -1823,7 +1911,7 @@ playerShadow.scale.set(1, 0.2, 1);
         } else {
             // Heavy rubber pressure ball with raised seam rings and reflective panels.
             const ball = mesh(new THREE.SphereGeometry(0.62, 32, 24),
-                mat('#873f3b', 0.58, 0.05), group, { x: 0, y: 0.62, z: 0 });
+                mat('#9a4a3d', 0.46, 0.08), group, { x: 0, y: 0.62, z: 0 });
             ball.scale.set(1.12, 0.95, 0.95);
             const seamMat = mat('#d6b29a', 0.6, 0.08);
             const seam1 = mesh(new THREE.TorusGeometry(0.48, 0.025, 8, 40), seamMat,
