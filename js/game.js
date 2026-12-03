@@ -537,6 +537,11 @@
             noiseBurst(0.07, 0.025, 'highpass', 1400, 500);
         },
 
+        doorOpen() {
+            whoosh(260, 520, 0.18, 0.02, 'bandpass');
+            setTimeout(() => tone(520, 0.12, 'triangle', 0.02, 760), 70);
+        },
+
         round() {
             tone(600, 0.1, 'triangle', 0.03);
             setTimeout(() => { tone(900, 0.16, 'triangle', 0.03); }, 110);
@@ -1071,6 +1076,8 @@
             w: 78,
             h: 128,
             passed: false,
+            openT: 0,
+            swooshed: false,
             label: last ? 'OFFER' : 'ROUND ' + (roundIndex + 2),
             final: last
         });
@@ -1406,6 +1413,15 @@
         for (let i = doors.length - 1; i >= 0; i--) {
             const d = doors[i];
             d.x -= dx;
+
+            if (d.openT == null) d.openT = 0;
+            const openTarget = (d.x + d.w / 2 - PX) < 170 ? 1 : 0;
+            d.openT += (openTarget - d.openT) * Math.min(1, dt * 6);
+            if (!d.swooshed && d.openT > 0.08) {
+                d.swooshed = true;
+                sfx.doorOpen();
+            }
+
             if (!d.passed && d.x + d.w / 2 < PX) {
                 d.passed = true;
                 advanceRound();
@@ -2648,31 +2664,41 @@ if (cw && ch) {
         const w = d.w;
         const h = d.h;
         const y = GY - h;
-        const open = d.x < PX + 46;
+        const openT = clamp(d.openT || 0, 0, 1);
         const leaf = d.final ? GOLD : PAL.accent;
+        const swing = 20 * openT;
 
         rr(x - 7, y - 7, w + 14, h + 7, 9);
         fillStroke('#fffdf8', 2.5);
 
         rr(x, y, w, h, 5);
-        fillStroke(open ? '#fff6cf' : leaf, 2.5);
+        fillStroke(mixHex(leaf, '#fff6cf', openT), 2.5);
 
-        if (!open) {
+        if (openT < 0.97) {
+            ctx.save();
+            ctx.globalAlpha = (1 - openT) * 0.35;
             ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.35;
             rr(x + 10, y + 12, w - 20, 40, 4); ctx.fill();
             rr(x + 10, y + 62, w - 20, 50, 4); ctx.fill();
-            ctx.globalAlpha = 1;
+            ctx.restore();
+            ctx.save();
+            ctx.globalAlpha = 1 - openT;
             circle(x + w - 13, y + h * 0.55, 4.5);
             fillStroke('#fffdf8', 2);
-        } else {
+            ctx.restore();
+        }
+
+        if (openT > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = openT;
             ctx.beginPath();
             ctx.moveTo(x, y);
-            ctx.lineTo(x + 20, y + 9);
-            ctx.lineTo(x + 20, y + h - 3);
+            ctx.lineTo(x + swing, y + 9 * openT);
+            ctx.lineTo(x + swing, y + h - 3 * openT);
             ctx.lineTo(x, y + h);
             ctx.closePath();
             fillStroke(leaf, 2.5);
+            ctx.restore();
         }
 
         const sw = Math.max(66, textW(d.label, 12) + 20);

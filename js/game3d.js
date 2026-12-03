@@ -57,6 +57,7 @@ import * as THREE from 'three';
 const ROAD_LANE_Z = 0.7;
 const ROAD_CENTER_Z = -0.1;
 const ROAD_DEPTH = 7.0;
+const MAX_DOOR_SWING = 1.15;
 
 const camera = new THREE.OrthographicCamera(-10, 10, 5, -5, 0.1, 120);
 camera.position.set(0, CAMERA_TILT_HEIGHT, 32);
@@ -1951,36 +1952,52 @@ playerShadow.scale.set(1, 0.2, 1);
             transparent: true, opacity: 0.36
         });
 
-        // Full-height double-door frame and glass backing.
+        // Full-height frame shell. This part never moves.
         addBox(group, 0.19, 4.55, 0.28, frame, -1.27, 2.275, 0);
         addBox(group, 0.19, 4.55, 0.28, frame, 1.27, 2.275, 0);
         addBox(group, 2.72, 0.20, 0.30, frame, 0, 4.55, 0);
         addBox(group, 2.34, 0.12, 0.30, frameHighlight, 0, 0.11, 0.035);
-        addBox(group, 1.12, 3.95, 0.07, glass, -0.57, 2.20, -0.13);
-        addBox(group, 1.12, 3.95, 0.07, glass, 0.57, 2.20, -0.13);
 
-        // The label is no longer a small plaque. It fills almost the entire door,
-        // just like the bold entrance panel in the original game presentation.
+        const doorW = 2.28, doorH = 3.92, doorY = 2.20;
+        const halfW = doorW / 2 - 0.02;
         const panelTexture = doorPanelTexture(door.label || 'OFFER', !!door.final);
-        const fullDoorFace = mesh(
-            new THREE.PlaneGeometry(2.28, 3.92),
-            new THREE.MeshBasicMaterial({ map: panelTexture, toneMapped: false }),
-            group,
-            { x: 0, y: 2.20, z: 0.035 }
-        );
-        fullDoorFace.renderOrder = 8;
 
-        // Outer frame edges and top transom remain visible around the full-door graphic.
+        // Each leaf is its own group, pivoting at the outer frame edge so it
+        // swings open like a real double door instead of sliding or fading.
+        function buildLeaf(sign) {
+            const pivot = new THREE.Group();
+            pivot.position.set(sign * 1.13, 0, 0.035);
+            group.add(pivot);
+
+            const texture = panelTexture.clone();
+            texture.wrapS = THREE.ClampToEdgeWrapping;
+            texture.repeat.set(0.5, 1);
+            texture.offset.set(sign < 0 ? 0 : 0.5, 0);
+
+            const localX = -sign * halfW / 2;
+            const face = mesh(
+                new THREE.PlaneGeometry(halfW, doorH),
+                new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+                pivot,
+                { x: localX, y: doorY, z: 0 }
+            );
+            face.renderOrder = 8;
+
+            addBox(pivot, halfW * 0.92, doorH - 0.03, 0.07, glass, localX, doorY, -0.1);
+            addBox(pivot, 0.05, 0.68, 0.07, frameHighlight, -sign * 0.2, 1.95, 0.17);
+
+            return pivot;
+        }
+
+        const leftPivot = buildLeaf(-1);
+        const rightPivot = buildLeaf(1);
+
+        // Static inner trim either side of the hinge line, plus the transom.
         addBox(group, 0.10, 4.08, 0.13, frameDark, -1.13, 2.20, 0.105);
         addBox(group, 0.10, 4.08, 0.13, frameDark, 1.13, 2.20, 0.105);
         addBox(group, 2.28, 0.12, 0.13, frameDark, 0, 4.18, 0.105);
 
-        // Keep the label unobstructed. Handles sit near the outer edges rather
-        // than cutting through the lettering in the middle of the door.
-        addBox(group, 0.05, 0.68, 0.07, frameHighlight, -0.93, 1.95, 0.17);
-        addBox(group, 0.05, 0.68, 0.07, frameHighlight, 0.93, 1.95, 0.17);
-
-        // Warm lobby glow shows through the surrounding glass at the edges.
+        // Warm lobby glow, visible through the gap once the leaves swing open.
         const lobbyGlow = mesh(
             new THREE.PlaneGeometry(2.02, 3.5),
             new THREE.MeshBasicMaterial({
@@ -2000,6 +2017,8 @@ playerShadow.scale.set(1, 0.2, 1);
             layout.groundY,
             1.55
         );
+        group.userData.leftPivot = leftPivot;
+        group.userData.rightPivot = rightPivot;
         return group;
     }
 
@@ -2284,6 +2303,9 @@ playerShadow.scale.set(1, 0.2, 1);
         syncMap(doorMeshes, s.doors || [], createDoor, (object, item) => {
             object.position.x = (item.x + item.w / 2 - layout.LW / 2) * layout.scale;
             object.position.z = ROAD_LANE_Z;
+            const angle = (item.openT || 0) * MAX_DOOR_SWING;
+            if (object.userData.leftPivot) object.userData.leftPivot.rotation.y = angle;
+            if (object.userData.rightPivot) object.userData.rightPivot.rotation.y = -angle;
         });
 
         // Subtle camera shake follows the existing hit feedback.
