@@ -723,54 +723,33 @@ camera.lookAt(0, 0, 0);
         return `rgb(${r},${gr},${b})`;
     }
 
-    function labelTexture(label, bg = '#1c2b36', fg = '#f4ecd8') {
+    function labelTexture(label, bg = '#1c2b36', fg = '#ffffff') {
         return makeCanvasTexture((g, w, h) => {
             const text = String(label || 'RESUME').trim().toUpperCase();
 
-            const backdrop = g.createLinearGradient(0, 0, 0, h);
-            backdrop.addColorStop(0, '#2a3038');
-            backdrop.addColorStop(1, '#14181d');
-            g.fillStyle = backdrop;
+            // Flat, plain background. No gradient, no sheen.
+            g.fillStyle = bg;
             g.fillRect(0, 0, w, h);
 
-            // Rounded plaque instead of a hard-edged painted rectangle.
-            const margin = 26, radius = 34;
-            const plaqueW = w - margin * 2, plaqueH = h - margin * 2;
-            const plaqueGrad = g.createLinearGradient(0, margin, 0, h - margin);
-            plaqueGrad.addColorStop(0, bg);
-            plaqueGrad.addColorStop(1, shadeColor(bg, -16));
-            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
-            g.fillStyle = plaqueGrad;
-            g.fill();
+            // Simple border.
+            g.strokeStyle = 'rgba(255,255,255,0.55)';
+            g.lineWidth = 6;
+            g.strokeRect(20, 20, w - 40, h - 40);
 
-            g.save();
-            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
-            g.clip();
-            const sheen = g.createLinearGradient(0, margin, 0, h * 0.42);
-            sheen.addColorStop(0, 'rgba(255,255,255,0.10)');
-            sheen.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = sheen;
-            g.fillRect(margin, margin, plaqueW, h * 0.42);
-            g.restore();
+            // One fixed font size for every label — wrap text to fit it,
+            // never shrink the font itself.
+            const fontSize = 150;
+            const font = `700 ${fontSize}px Arial, sans-serif`;
+            g.font = font;
+            const maxTextWidth = w - 110;
 
-            g.lineWidth = 3;
-            g.strokeStyle = 'rgba(244,201,112,0.55)';
-            roundedRectPath(g, margin, margin, plaqueW, plaqueH, radius);
-            g.stroke();
-
-            // Wrap text with a cleaner sans-serif weight (no Arial Black).
             const words = text.split(/\s+/).filter(Boolean);
-            const maxTextWidth = w - margin * 2 - 70;
-            let fontSize = 210;
-            const font = size => `800 ${size}px 'Helvetica Neue', Arial, sans-serif`;
-            g.font = font(fontSize);
             let lines = [text];
             if (g.measureText(text).width > maxTextWidth) {
                 lines = [];
                 let current = '';
                 for (const word of words) {
                     const candidate = current ? `${current} ${word}` : word;
-                    g.font = font(fontSize);
                     if (current && g.measureText(candidate).width > maxTextWidth) {
                         lines.push(current);
                         current = word;
@@ -779,34 +758,20 @@ camera.lookAt(0, 0, 0);
                     }
                 }
                 if (current) lines.push(current);
-                if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
-                fontSize = lines.length === 2 ? 165 : 135;
             }
-            g.font = font(fontSize);
-            while (lines.some(line => g.measureText(line).width > maxTextWidth) && fontSize > 105) {
-                fontSize -= 6;
-                g.font = font(fontSize);
-            }
+            // Cap at 3 lines; if still too long, just let the last line run.
+            if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
 
-            const lineHeight = fontSize * 1.1;
+            const lineHeight = fontSize * 1.15;
             const totalHeight = lineHeight * lines.length;
-            const firstY = h * 0.5 - totalHeight / 2 + lineHeight / 2;
+            const firstY = h / 2 - totalHeight / 2 + lineHeight / 2;
+
             g.textAlign = 'center';
             g.textBaseline = 'middle';
-            g.shadowColor = 'rgba(0,0,0,0.45)';
-            g.shadowBlur = 10;
-            g.shadowOffsetY = 4;
             g.fillStyle = fg;
             lines.forEach((line, index) => {
                 g.fillText(line, w / 2, firstY + index * lineHeight, maxTextWidth);
             });
-            g.shadowBlur = 0;
-            g.shadowOffsetY = 0;
-
-            // Small accent chip instead of a full-width painted stripe.
-            g.fillStyle = '#f4c96c';
-            roundedRectPath(g, w / 2 - 70, h - margin - 24, 140, 8, 4);
-            g.fill();
         }, 1024, 512);
     }
 
