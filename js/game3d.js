@@ -419,9 +419,31 @@ camera.lookAt(0, 0, 0);
     function asphaltTexture() {
         return makeCanvasTexture((g, w, h) => {
 
-            // Uniform asphalt base. No directional gradient.
-            g.fillStyle = '#41474a';
+            // Real asphalt isn't a flat neutral gray — it leans warm/brown
+            // where aggregate shows through and cool/blue in shadowed wear
+            // areas. A soft diagonal two-tone base instead of one flat fill
+            // is what stops it from reading as a solid color swatch.
+            const base = g.createLinearGradient(0, 0, w * 0.6, h);
+            base.addColorStop(0, '#3a3a3c');
+            base.addColorStop(0.45, '#413f3d');
+            base.addColorStop(1, '#363738');
+            g.fillStyle = base;
             g.fillRect(0, 0, w, h);
+
+            // Loose patchwork of subtly warmer/cooler zones — old vs. newer
+            // repaving, as on an actual street.
+            for (let i = 0; i < 10; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const warm = Math.random() > 0.5;
+                g.fillStyle = warm
+                    ? 'rgba(74,66,56,0.07)'
+                    : 'rgba(52,58,64,0.07)';
+                g.beginPath();
+                g.ellipse(x, y, 80 + Math.random() * 140, 40 + Math.random() * 70,
+                    Math.random() * Math.PI, 0, Math.PI * 2);
+                g.fill();
+            }
 
             // Fine, irregular asphalt grain.
             for (let i = 0; i < 28000; i++) {
@@ -478,20 +500,6 @@ camera.lookAt(0, 0, 0);
                 g.stroke();
             }
 
-            // Tire wear tracks — two darker, polished bands where wheels
-            // repeatedly pass. This single cue does more than any amount of
-            // grain to make the surface read as a real, driven-on road.
-            const trackY = [h * 0.34, h * 0.63];
-            trackY.forEach(ty => {
-                const grad = g.createLinearGradient(0, ty - 38, 0, ty + 38);
-                grad.addColorStop(0, 'rgba(10,13,15,0)');
-                grad.addColorStop(0.5, 'rgba(10,13,15,0.22)');
-                grad.addColorStop(1, 'rgba(10,13,15,0)');
-                g.fillStyle = grad;
-                g.fillRect(0, ty - 38, w, 76);
-            });
-
-            // Faint damp/puddle sheen patches — irregular, low-opacity pools
             // that catch light differently from the dry asphalt around them.
             for (let i = 0; i < 6; i++) {
                 const x = Math.random() * w;
@@ -525,16 +533,6 @@ camera.lookAt(0, 0, 0);
                 g.fillStyle = `rgba(${v},${v},${v},0.12)`;
                 g.fillRect(x, y, 1.4, 1.4);
             }
-
-            const trackY = [h * 0.34, h * 0.63];
-            trackY.forEach(ty => {
-                const grad = g.createLinearGradient(0, ty - 38, 0, ty + 38);
-                grad.addColorStop(0, 'rgba(120,120,120,0)');
-                grad.addColorStop(0.5, 'rgba(110,110,110,0.55)');
-                grad.addColorStop(1, 'rgba(120,120,120,0)');
-                g.fillStyle = grad;
-                g.fillRect(0, ty - 38, w, 76);
-            });
 
             for (let i = 0; i < 6; i++) {
                 const x = Math.random() * w;
@@ -1164,14 +1162,17 @@ const roadHeight = roadTop - bottomY;
         roadMaterial = new THREE.MeshStandardMaterial({
             map: asphalt,
             roughnessMap: asphaltRough,
-            // Reuse the same grayscale map as a cheap bump map — the tire
-            // tracks and puddle sheen now read as very slight real surface
-            // relief under the key light, not just a painted-on color change.
+            // Reuse the same grayscale map as a cheap bump map — the puddle
+            // sheen now reads as very slight real surface relief under the
+            // key light, not just a painted-on color change.
             bumpMap: asphaltRough,
             bumpScale: 0.006,
-            color: '#ffffff',
-            roughness: 0.94,
-            metalness: 0.015
+            // A faint warm-gray tint instead of pure white keeps the road
+            // from bleaching out under the key light and losing the texture's
+            // own color variation.
+            color: '#d8d3cb',
+            roughness: 0.96,
+            metalness: 0.01
         });
         const roadSurface = addBox(
     environment,
