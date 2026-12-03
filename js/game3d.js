@@ -418,73 +418,106 @@ camera.lookAt(0, 0, 0);
 
     function asphaltTexture() {
         return makeCanvasTexture((g, w, h) => {
+
+            // Deep charcoal asphalt base
             const base = g.createLinearGradient(0, 0, 0, h);
-            base.addColorStop(0, '#565e63');
-            base.addColorStop(0.48, '#464e53');
-            base.addColorStop(1, '#373e43');
+            base.addColorStop(0, '#555b5e');
+            base.addColorStop(0.45, '#41474b');
+            base.addColorStop(1, '#303639');
+
             g.fillStyle = base;
             g.fillRect(0, 0, w, h);
 
-            // Dense, irregular aggregate gives the road a gritty asphalt grain.
-            for (let i = 0; i < 14500; i++) {
+            // Fine asphalt aggregate
+            for (let i = 0; i < 22000; i++) {
                 const x = Math.random() * w;
                 const y = Math.random() * h;
-                const size = 0.45 + Math.random() * 2.3;
-                const alpha = 0.025 + Math.random() * 0.085;
-                g.fillStyle = Math.random() > 0.48
-                    ? `rgba(225,231,232,${alpha})`
-                    : `rgba(5,10,14,${alpha + 0.025})`;
-                g.fillRect(x, y, size, size * (0.45 + Math.random() * 0.6));
+                const size = 0.4 + Math.random() * 2.2;
+                const alpha = 0.025 + Math.random() * 0.11;
+
+                g.fillStyle = Math.random() > 0.5
+                    ? `rgba(220,225,225,${alpha})`
+                    : `rgba(5,9,12,${alpha})`;
+
+                g.fillRect(x, y, size, size * 0.65);
             }
 
-            // Broad, low-contrast patches suggest years of traffic and repairs.
-            for (let i = 0; i < 22; i++) {
+            // Uneven aged asphalt patches
+            for (let i = 0; i < 28; i++) {
                 const x = Math.random() * w;
                 const y = Math.random() * h;
-                const rw = 24 + Math.random() * 105;
-                const rh = 5 + Math.random() * 19;
-                g.save();
-                g.translate(x, y);
-                g.rotate((Math.random() - 0.5) * 0.12);
+
                 g.fillStyle = i % 2
-                    ? 'rgba(8,13,17,0.12)'
-                    : 'rgba(190,198,201,0.045)';
+                    ? 'rgba(8,12,15,0.13)'
+                    : 'rgba(190,195,195,0.055)';
+
                 g.beginPath();
-                g.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+                g.ellipse(
+                    x, y,
+                    25 + Math.random() * 75,
+                    5 + Math.random() * 17,
+                    Math.random() * 0.15,
+                    0, Math.PI * 2
+                );
                 g.fill();
-                g.restore();
             }
 
-            // Fine tire-wear streaks are deliberately subtle, not wet mirror-like bands.
-            for (let i = 0; i < 34; i++) {
-                const y = Math.random() * h;
+            // Subtle tyre wear
+            for (let i = 0; i < 45; i++) {
                 const x = Math.random() * w;
-                const len = 28 + Math.random() * 170;
+                const y = Math.random() * h;
+
                 g.strokeStyle = i % 2
-                    ? 'rgba(4,9,13,0.13)'
-                    : 'rgba(211,218,220,0.055)';
-                g.lineWidth = 1 + Math.random() * 2.2;
+                    ? 'rgba(5,9,12,0.16)'
+                    : 'rgba(210,215,215,0.045)';
+
+                g.lineWidth = 1 + Math.random() * 2;
+
                 g.beginPath();
                 g.moveTo(x, y);
-                g.lineTo(x + len, y + (Math.random() - 0.5) * 3);
+                g.lineTo(
+                    x + 35 + Math.random() * 150,
+                    y + (Math.random() - 0.5) * 4
+                );
                 g.stroke();
             }
 
-            // A few hairline cracks, with small branches and softened edges.
-            for (let i = 0; i < 13; i++) {
+            // Natural irregular cracks
+            for (let i = 0; i < 19; i++) {
                 let x = Math.random() * w;
                 let y = Math.random() * h;
-                g.strokeStyle = 'rgba(8,12,15,0.28)';
-                g.lineWidth = 1 + Math.random() * 1.3;
+
+                const segments = 5 + Math.floor(Math.random() * 7);
+
+                g.strokeStyle = 'rgba(8,11,13,0.55)';
+                g.lineWidth = 1 + Math.random() * 1.5;
+
                 g.beginPath();
                 g.moveTo(x, y);
-                for (let j = 0; j < 4; j++) {
-                    x += 8 + Math.random() * 23;
-                    y += (Math.random() - 0.5) * 13;
+
+                for (let j = 0; j < segments; j++) {
+                    x += (Math.random() - 0.35) * 35;
+                    y += (Math.random() - 0.5) * 17;
                     g.lineTo(x, y);
                 }
+
                 g.stroke();
+
+                // Smaller branching fractures
+                for (let b = 0; b < 2; b++) {
+                    const bx = x - Math.random() * 45;
+                    const by = y + (Math.random() - 0.5) * 20;
+
+                    g.beginPath();
+                    g.moveTo(bx, by);
+                    g.lineTo(
+                        bx + (Math.random() - 0.5) * 30,
+                        by + (Math.random() - 0.5) * 25
+                    );
+                    g.stroke();
+                }
             }
+
         }, 1024, 512);
     }
 
@@ -1240,36 +1273,6 @@ for (let i = 0; i < kerbCount; i++) {
 }
 
 
-        // Subtle road repairs and reflected light, kept low-contrast under gameplay.
-        roadSheenMaterial = new THREE.MeshBasicMaterial({
-            color: '#d6d3cf',
-            transparent: true,
-            opacity: 0.085,
-            depthWrite: false
-        });
-        for (let i = 0; i < 26; i++) {
-    const x = -roadSpan * 0.48 + i * roadSpan * 0.038;
-
-    const z = ROAD_CENTER_Z - ROAD_DEPTH * 0.36
-        + (i % 6) * ROAD_DEPTH * 0.13;
-
-    const patch = addBox(
-        environment,
-        0.34 + (i % 5) * 0.19,
-        0.012,
-        0.10 + (i % 3) * 0.04,
-        roadSheenMaterial,
-        x,
-        roadTop + 0.007,
-        z
-    );
-
-    patch.rotation.y = (i % 2 ? 1 : -1) * 0.035;
-
-    patch.castShadow = false;
-    patch.userData.baseX = x;
-    groundMarkers.push(patch);
-}
 
         // Fine joints across the footpath slabs, moving with the scrolling street.
         const tileLineMat = new THREE.MeshBasicMaterial({
@@ -1302,6 +1305,7 @@ for (let i = 0; i < kerbCount; i++) {
         const dashMat = new THREE.MeshStandardMaterial({
             color: '#d9ddda', roughness: 0.72, metalness: 0.02
         });
+        const laneMarkingZ = ROAD_CENTER_Z + ROAD_DEPTH * 0.30;
         for (let i = 0; i < 14; i++) {
             const x = -roadSpan * 0.48 + i * roadSpan * 0.074;
             const width = 0.76 + (i % 3) * 0.08;
@@ -1312,8 +1316,8 @@ for (let i = 0; i < kerbCount; i++) {
                 0.024,
                 dashShadowMat,
                 x,
-                groundY + 0.02,
-                ROAD_CENTER_Z
+                groundY + 0.004,
+                laneMarkingZ
             );
             shadow.castShadow = false;
             // The key light's shadow normalBias (0.028) is taller than this
@@ -1330,8 +1334,8 @@ for (let i = 0; i < kerbCount; i++) {
                 0.028,
                 dashMat,
                 x,
-                groundY + 0.03,
-                ROAD_CENTER_Z
+                groundY + 0.009,
+                laneMarkingZ
             );
             dash.castShadow = false;
             dash.receiveShadow = false;
@@ -1411,7 +1415,7 @@ for (let i = 0; i < kerbCount; i++) {
         lampMaterials.forEach(material => {
             material.emissiveIntensity = theme.lampGlow;
         });
-        if (roadMaterial) roadMaterial.color.set(theme.road);
+        if (roadMaterial) roadMaterial.color.set('#ffffff');
         if (curbMaterial) curbMaterial.color.set(theme.curb);
         if (sidewalkMaterial) {
             // Less lift toward white than before — the footpath was coming out
