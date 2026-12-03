@@ -2722,44 +2722,91 @@ if (cw && ch) {
     }
 
     function drawPower(p) {
-        const y = GY - p.h + Math.sin(p.t * 3) * 4;
-        ctx.save();
-        ctx.translate(p.x, y);
+    const y = GY - p.h + Math.sin(p.t * 3) * 4;
+    ctx.save();
+    ctx.translate(p.x, y);
 
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = '#ffffff';
-        circle(0, 0, 21);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#ffffff';
+    circle(0, 0, 21);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    circle(0, 0, 14);
+    fillStroke(p.kind === 'shield' ? '#bfe3ff' : '#f6c17a', 2.5);
+
+    if (p.kind === 'shield') {
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(7, -4);
+        ctx.lineTo(6, 3);
+        ctx.quadraticCurveTo(0, 9, -6, 3);
+        ctx.lineTo(-7, -4);
+        ctx.closePath();
+        fillStroke('#ffffff', 2);
+    } else {
+        // --- Coffee mug: body, handle, coffee surface, steam, sparkle ---
+        const bodyW = 8.6, bodyTop = -5, bodyBot = 5.4;
+
+        ctx.beginPath();
+        ctx.moveTo(-bodyW / 2 + 0.6, bodyTop);
+        ctx.lineTo(bodyW / 2 - 0.6, bodyTop);
+        ctx.lineTo(bodyW / 2, bodyBot);
+        ctx.quadraticCurveTo(bodyW / 2, bodyBot + 1.6, bodyW / 2 - 1.2, bodyBot + 1.6);
+        ctx.lineTo(-bodyW / 2 + 1.2, bodyBot + 1.6);
+        ctx.quadraticCurveTo(-bodyW / 2, bodyBot + 1.6, -bodyW / 2, bodyBot);
+        ctx.closePath();
+        ctx.fillStyle = '#fffaf2';
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+
+        // handle
+        ctx.beginPath();
+        ctx.arc(bodyW / 2 - 0.4, 0.4, 2.6, -1.15, 1.15);
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#fffaf2';
+        ctx.stroke();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+
+        // coffee surface
+        ctx.beginPath();
+        ctx.ellipse(0, bodyTop + 1.1, bodyW / 2 - 1.3, 1.5, 0, 0, TAU);
+        ctx.fillStyle = '#6b4327';
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-1.4, bodyTop + 0.6, 1.2, 0.4, -0.3, 0, TAU);
+        ctx.fill();
+
+        // steam, gently animated
+        ctx.strokeStyle = 'rgba(130,100,70,0.75)';
+        ctx.lineWidth = 1.3;
+        ctx.lineCap = 'round';
+        [-2.2, 2.2].forEach((ox, i) => {
+            const wob = Math.sin(worldT * 4 + i * 2) * 1.1;
+            ctx.beginPath();
+            ctx.moveTo(ox, bodyTop - 2);
+            ctx.quadraticCurveTo(ox + 1.6 + wob, bodyTop - 6, ox - 0.4, bodyTop - 10);
+            ctx.stroke();
+        });
+
+        // gamified sparkle
+        const spark = 0.6 + 0.4 * Math.abs(Math.sin(worldT * 5));
+        ctx.globalAlpha = spark;
+        ctx.fillStyle = '#fff3c6';
+        ctx.beginPath();
+        ctx.moveTo(6.2, -6.5); ctx.lineTo(7, -4.7); ctx.lineTo(8.8, -4.2);
+        ctx.lineTo(7, -3.7); ctx.lineTo(6.2, -2); ctx.lineTo(5.6, -3.9);
+        ctx.lineTo(3.9, -4.4); ctx.lineTo(5.6, -5); ctx.closePath();
         ctx.fill();
         ctx.globalAlpha = 1;
-
-        circle(0, 0, 14);
-        fillStroke(p.kind === 'shield' ? '#bfe3ff' : '#ffdcb8', 2.5);
-
-        if (p.kind === 'shield') {
-            ctx.beginPath();
-            ctx.moveTo(0, -8);
-            ctx.lineTo(7, -4);
-            ctx.lineTo(6, 3);
-            ctx.quadraticCurveTo(0, 9, -6, 3);
-            ctx.lineTo(-7, -4);
-            ctx.closePath();
-            fillStroke('#ffffff', 2);
-        } else {
-            rr(-6, -3, 10, 10, 2.5);
-            fillStroke('#ffffff', 2);
-            ctx.beginPath();
-            ctx.arc(5, 2, 3.4, -Math.PI / 2, Math.PI / 2);
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = INK;
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(-2, -5); ctx.quadraticCurveTo(0, -8, -2, -10);
-            ctx.moveTo(2, -5); ctx.quadraticCurveTo(4, -8, 2, -10);
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-        }
-        ctx.restore();
     }
+    ctx.restore();
+}
 
     /* ---------------------------------------------------------------------
        Obstacles

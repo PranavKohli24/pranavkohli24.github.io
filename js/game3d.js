@@ -1931,14 +1931,47 @@ playerShadow.scale.set(1, 0.2, 1);
     function createPower(item) {
         const group = new THREE.Group();
         const isShield = item.kind === 'shield';
-        const color = isShield ? '#86c9ec' : '#db9b5c';
-        const core = mesh(new THREE.OctahedronGeometry(0.4, 1),
-            new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.22, emissive: color, emissiveIntensity: 0.5 }), group);
-        const ring = mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 32), mat('#f5dfbd', 0.35, 0.45), group);
+
+        if (isShield) {
+            const color = '#86c9ec';
+            const core = mesh(new THREE.OctahedronGeometry(0.4, 1),
+                new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.22, emissive: color, emissiveIntensity: 0.5 }), group);
+            const ring = mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 32), mat('#f5dfbd', 0.35, 0.45), group);
+            ring.rotation.x = Math.PI / 2;
+            group.userData.core = core;
+            return group;
+        }
+
+        // --- Coffee mug: body, rim, handle, coffee, glow pad, steam puffs ---
+        const mugMat = mat('#fdf7ec', 0.46, 0.03);
+        const handleMat = mat('#f1e6d2', 0.46, 0.03);
+        const coffeeMat = new THREE.MeshStandardMaterial({
+            color: '#5a3621', roughness: 0.28, metalness: 0.08,
+            emissive: '#3a2012', emissiveIntensity: 0.3
+        });
+
+        mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.52, 22), mugMat, group, { x: 0, y: -0.02, z: 0 });
+        const rim = mesh(new THREE.TorusGeometry(0.30, 0.025, 8, 24), mugMat, group, { x: 0, y: 0.24, z: 0 });
+        rim.rotation.x = Math.PI / 2;
+
+        const coffee = mesh(new THREE.CircleGeometry(0.265, 22), coffeeMat, group, { x: 0, y: 0.245, z: 0 });
+        coffee.rotation.x = -Math.PI / 2;
+
+        const handle = mesh(new THREE.TorusGeometry(0.16, 0.045, 10, 20, Math.PI * 1.3), handleMat,
+            group, { x: 0.32, y: -0.02, z: 0 });
+        handle.rotation.z = -Math.PI * 0.15;
+
+        const ring = mesh(new THREE.TorusGeometry(0.5, 0.03, 8, 28), mat('#f3b974', 0.35, 0.4),
+            group, { x: 0, y: -0.42, z: 0 });
         ring.rotation.x = Math.PI / 2;
-        group.position.set((item.x - layout.LW / 2) * layout.scale,
-            layout.groundY + item.h * layout.scale, 2.0);
-        group.userData.core = core;
+
+        const puffMat = new THREE.MeshBasicMaterial({ color: '#fff6e4', transparent: true, opacity: 0.55, depthWrite: false });
+        const puffA = mesh(new THREE.SphereGeometry(0.05, 10, 8), puffMat.clone(), group, { x: -0.07, y: 0.42, z: 0.02 });
+        const puffB = mesh(new THREE.SphereGeometry(0.045, 10, 8), puffMat.clone(), group, { x: 0.08, y: 0.5, z: 0.02 });
+        puffA.castShadow = false; puffB.castShadow = false;
+
+        group.userData.coffee = coffee;
+        group.userData.puffs = [puffA, puffB];
         return group;
     }
 
@@ -2296,8 +2329,27 @@ playerShadow.scale.set(1, 0.2, 1);
             object.position.x = (item.x - layout.LW / 2) * layout.scale;
             object.position.y = layout.groundY + item.h * layout.scale + Math.sin(elapsed * 2.5 + (item.t || 0)) * 0.08;
             object.position.z = ROAD_LANE_Z;
-            object.rotation.y = elapsed * 0.9;
-            object.rotation.z = elapsed * 0.45;
+
+            if (item.kind === 'shield') {
+                object.rotation.y = elapsed * 0.9;
+                object.rotation.z = elapsed * 0.45;
+            } else {
+                object.rotation.y = Math.sin(elapsed * 1.6 + (item.t || 0)) * 0.35;
+                object.rotation.z = 0;
+
+                if (object.userData.coffee) {
+                    object.userData.coffee.material.emissiveIntensity = 0.22 + Math.sin(elapsed * 6 + (item.t || 0)) * 0.1;
+                }
+                if (object.userData.puffs) {
+                    object.userData.puffs.forEach((puff, i) => {
+                        const phase = elapsed * 1.4 + i * 2.1 + (item.t || 0);
+                        const loop = phase % 2.4;
+                        puff.position.y = 0.4 + i * 0.08 + loop * 0.22;
+                        puff.material.opacity = Math.max(0, 0.6 - loop * 0.28);
+                        puff.scale.setScalar(1 + loop * 0.35);
+                    });
+                }
+            }
         });
 
         syncMap(doorMeshes, s.doors || [], createDoor, (object, item) => {
