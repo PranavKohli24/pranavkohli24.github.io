@@ -478,6 +478,77 @@ camera.lookAt(0, 0, 0);
                 g.stroke();
             }
 
+            // Tire wear tracks — two darker, polished bands where wheels
+            // repeatedly pass. This single cue does more than any amount of
+            // grain to make the surface read as a real, driven-on road.
+            const trackY = [h * 0.34, h * 0.63];
+            trackY.forEach(ty => {
+                const grad = g.createLinearGradient(0, ty - 38, 0, ty + 38);
+                grad.addColorStop(0, 'rgba(10,13,15,0)');
+                grad.addColorStop(0.5, 'rgba(10,13,15,0.22)');
+                grad.addColorStop(1, 'rgba(10,13,15,0)');
+                g.fillStyle = grad;
+                g.fillRect(0, ty - 38, w, 76);
+            });
+
+            // Faint damp/puddle sheen patches — irregular, low-opacity pools
+            // that catch light differently from the dry asphalt around them.
+            for (let i = 0; i < 6; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const sheen = g.createRadialGradient(x, y, 0, x, y, 30 + Math.random() * 50);
+                sheen.addColorStop(0, 'rgba(180,195,205,0.09)');
+                sheen.addColorStop(0.6, 'rgba(160,175,185,0.04)');
+                sheen.addColorStop(1, 'rgba(160,175,185,0)');
+                g.fillStyle = sheen;
+                g.beginPath();
+                g.ellipse(x, y, 40 + Math.random() * 60, 14 + Math.random() * 20,
+                    Math.random() * Math.PI, 0, Math.PI * 2);
+                g.fill();
+            }
+
+        }, 1024, 512);
+    }
+    function asphaltRoughnessTexture() {
+        // Grayscale companion to asphaltTexture: white = rough/dry asphalt,
+        // dark = smoother/wetter patches. Without this, roughness is a flat
+        // scalar and the road can never show the dull-vs-sheen contrast real
+        // asphalt has — it only ever looks like one uniform matte color.
+        return makeCanvasTexture((g, w, h) => {
+            g.fillStyle = '#e6e6e6';
+            g.fillRect(0, 0, w, h);
+
+            for (let i = 0; i < 9000; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const v = 210 + Math.random() * 40;
+                g.fillStyle = `rgba(${v},${v},${v},0.12)`;
+                g.fillRect(x, y, 1.4, 1.4);
+            }
+
+            const trackY = [h * 0.34, h * 0.63];
+            trackY.forEach(ty => {
+                const grad = g.createLinearGradient(0, ty - 38, 0, ty + 38);
+                grad.addColorStop(0, 'rgba(120,120,120,0)');
+                grad.addColorStop(0.5, 'rgba(110,110,110,0.55)');
+                grad.addColorStop(1, 'rgba(120,120,120,0)');
+                g.fillStyle = grad;
+                g.fillRect(0, ty - 38, w, 76);
+            });
+
+            for (let i = 0; i < 6; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const sheen = g.createRadialGradient(x, y, 0, x, y, 30 + Math.random() * 50);
+                sheen.addColorStop(0, 'rgba(60,60,60,0.5)');
+                sheen.addColorStop(0.6, 'rgba(90,90,90,0.25)');
+                sheen.addColorStop(1, 'rgba(90,90,90,0)');
+                g.fillStyle = sheen;
+                g.beginPath();
+                g.ellipse(x, y, 40 + Math.random() * 60, 14 + Math.random() * 20,
+                    Math.random() * Math.PI, 0, Math.PI * 2);
+                g.fill();
+            }
         }, 1024, 512);
     }
 
@@ -1084,8 +1155,20 @@ const roadHeight = roadTop - bottomY;
         asphalt.wrapS = THREE.RepeatWrapping;
         asphalt.wrapT = THREE.RepeatWrapping;
         asphalt.repeat.set(18, 2.1);
+
+        const asphaltRough = asphaltRoughnessTexture();
+        asphaltRough.wrapS = THREE.RepeatWrapping;
+        asphaltRough.wrapT = THREE.RepeatWrapping;
+        asphaltRough.repeat.copy(asphalt.repeat);
+
         roadMaterial = new THREE.MeshStandardMaterial({
             map: asphalt,
+            roughnessMap: asphaltRough,
+            // Reuse the same grayscale map as a cheap bump map — the tire
+            // tracks and puddle sheen now read as very slight real surface
+            // relief under the key light, not just a painted-on color change.
+            bumpMap: asphaltRough,
+            bumpScale: 0.006,
             color: '#ffffff',
             roughness: 0.94,
             metalness: 0.015
