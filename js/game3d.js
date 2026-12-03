@@ -419,103 +419,63 @@ camera.lookAt(0, 0, 0);
     function asphaltTexture() {
         return makeCanvasTexture((g, w, h) => {
 
-            // Deep charcoal asphalt base
-            const base = g.createLinearGradient(0, 0, 0, h);
-            base.addColorStop(0, '#555b5e');
-            base.addColorStop(0.45, '#41474b');
-            base.addColorStop(1, '#303639');
-
-            g.fillStyle = base;
+            // Uniform asphalt base. No directional gradient.
+            g.fillStyle = '#41474a';
             g.fillRect(0, 0, w, h);
 
-            // Fine asphalt aggregate
-            for (let i = 0; i < 22000; i++) {
+            // Fine, irregular asphalt grain.
+            for (let i = 0; i < 28000; i++) {
                 const x = Math.random() * w;
                 const y = Math.random() * h;
-                const size = 0.4 + Math.random() * 2.2;
-                const alpha = 0.025 + Math.random() * 0.11;
+                const size = 0.5 + Math.random() * 2;
+
+                const alpha = 0.025 + Math.random() * 0.10;
 
                 g.fillStyle = Math.random() > 0.5
                     ? `rgba(220,225,225,${alpha})`
                     : `rgba(5,9,12,${alpha})`;
 
-                g.fillRect(x, y, size, size * 0.65);
+                g.fillRect(x, y, size, size);
             }
 
-            // Uneven aged asphalt patches
-            for (let i = 0; i < 28; i++) {
+            // Irregular worn patches, not horizontal stripes.
+            for (let i = 0; i < 45; i++) {
                 const x = Math.random() * w;
                 const y = Math.random() * h;
 
                 g.fillStyle = i % 2
-                    ? 'rgba(8,12,15,0.13)'
+                    ? 'rgba(5,9,12,0.12)'
                     : 'rgba(190,195,195,0.055)';
 
                 g.beginPath();
                 g.ellipse(
                     x, y,
-                    25 + Math.random() * 75,
-                    5 + Math.random() * 17,
-                    Math.random() * 0.15,
+                    8 + Math.random() * 35,
+                    5 + Math.random() * 18,
+                    Math.random() * Math.PI,
                     0, Math.PI * 2
                 );
                 g.fill();
             }
 
-            // Subtle tyre wear
-            for (let i = 0; i < 45; i++) {
-                const x = Math.random() * w;
-                const y = Math.random() * h;
-
-                g.strokeStyle = i % 2
-                    ? 'rgba(5,9,12,0.16)'
-                    : 'rgba(210,215,215,0.045)';
-
-                g.lineWidth = 1 + Math.random() * 2;
-
-                g.beginPath();
-                g.moveTo(x, y);
-                g.lineTo(
-                    x + 35 + Math.random() * 150,
-                    y + (Math.random() - 0.5) * 4
-                );
-                g.stroke();
-            }
-
-            // Natural irregular cracks
-            for (let i = 0; i < 19; i++) {
+            // Natural cracks.
+            for (let i = 0; i < 22; i++) {
                 let x = Math.random() * w;
                 let y = Math.random() * h;
 
-                const segments = 5 + Math.floor(Math.random() * 7);
-
-                g.strokeStyle = 'rgba(8,11,13,0.55)';
-                g.lineWidth = 1 + Math.random() * 1.5;
+                g.strokeStyle = 'rgba(5,9,12,0.48)';
+                g.lineWidth = 1 + Math.random() * 1.2;
 
                 g.beginPath();
                 g.moveTo(x, y);
 
-                for (let j = 0; j < segments; j++) {
-                    x += (Math.random() - 0.35) * 35;
-                    y += (Math.random() - 0.5) * 17;
+                for (let j = 0; j < 7; j++) {
+                    x += (Math.random() - 0.4) * 24;
+                    y += (Math.random() - 0.5) * 20;
                     g.lineTo(x, y);
                 }
 
                 g.stroke();
-
-                // Smaller branching fractures
-                for (let b = 0; b < 2; b++) {
-                    const bx = x - Math.random() * 45;
-                    const by = y + (Math.random() - 0.5) * 20;
-
-                    g.beginPath();
-                    g.moveTo(bx, by);
-                    g.lineTo(
-                        bx + (Math.random() - 0.5) * 30,
-                        by + (Math.random() - 0.5) * 25
-                    );
-                    g.stroke();
-                }
             }
 
         }, 1024, 512);
