@@ -3573,8 +3573,21 @@ if (cw && ch) {
         const n = Math.ceil((countdown - 0.4) / 0.7);
         const label = countdown <= 0.4 ? 'GO!' : String(Math.max(1, n));
         const size = label === 'GO!' ? 76 : 88;
-        outlinedText(label, LW / 2, GY * 0.42, size, INK, 800);
-        text(R().title, LW / 2, GY * 0.42 + 56, 14, INK, 700);
+        const cy = GY * 0.42;
+
+        // Backdrop card so the countdown stays readable over any
+        // round's sky/background colour, instead of plain text on the scene.
+        const cardW = Math.max(textW(R().title, 14) + 56, size * 1.3);
+        const cardH = size * 1.12 + 34;
+        ctx.save();
+        ctx.globalAlpha = 0.9;
+        rr(LW / 2 - cardW / 2, cy - cardH / 2 - 6, cardW, cardH, 18);
+        ctx.fillStyle = 'rgba(26,22,38,0.55)';
+        ctx.fill();
+        ctx.restore();
+
+        outlinedText(label, LW / 2, cy, size, '#ffffff', 800);
+        text(R().title, LW / 2, cy + 56, 14, '#f3eef7', 700);
     }
 
     /* ---------------------------------------------------------------------
