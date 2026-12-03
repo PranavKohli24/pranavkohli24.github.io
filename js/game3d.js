@@ -727,25 +727,26 @@ camera.lookAt(0, 0, 0);
         return makeCanvasTexture((g, w, h) => {
             const text = String(label || 'RESUME').trim().toUpperCase();
 
-            // Flat, plain background. No gradient, no sheen.
             g.fillStyle = bg;
             g.fillRect(0, 0, w, h);
 
-            // Simple border.
-            g.strokeStyle = 'rgba(255,255,255,0.55)';
-            g.lineWidth = 6;
-            g.strokeRect(20, 20, w - 40, h - 40);
+            g.strokeStyle = 'rgba(255,255,255,0.45)';
+            g.lineWidth = 5;
+            g.strokeRect(18, 18, w - 36, h - 36);
 
-            // One fixed font size for every label — wrap text to fit it,
-            // never shrink the font itself.
-            const fontSize = 150;
-            const font = `700 ${fontSize}px Arial, sans-serif`;
-            g.font = font;
-            const maxTextWidth = w - 110;
+            // Normal (not bold) weight — plain, ordinary text.
+            const fontWeight = 400;
+            const maxTextWidth = w - 100;
+            const maxTextHeight = h - 100;
 
-            const words = text.split(/\s+/).filter(Boolean);
-            let lines = [text];
-            if (g.measureText(text).width > maxTextWidth) {
+            // Start big and shrink only as far as needed to fit the box,
+            // so short labels stay large and long ones still fit — but the
+            // font is never fixed at one size regardless of content.
+            let fontSize = 220;
+            let lines = [];
+            while (fontSize > 60) {
+                g.font = `${fontWeight} ${fontSize}px Arial, sans-serif`;
+                const words = text.split(/\s+/).filter(Boolean);
                 lines = [];
                 let current = '';
                 for (const word of words) {
@@ -758,9 +759,13 @@ camera.lookAt(0, 0, 0);
                     }
                 }
                 if (current) lines.push(current);
+
+                const lineHeight = fontSize * 1.15;
+                const widthOk = lines.every(line => g.measureText(line).width <= maxTextWidth);
+                const heightOk = lineHeight * lines.length <= maxTextHeight;
+                if (widthOk && heightOk) break;
+                fontSize -= 8;
             }
-            // Cap at 3 lines; if still too long, just let the last line run.
-            if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
 
             const lineHeight = fontSize * 1.15;
             const totalHeight = lineHeight * lines.length;
