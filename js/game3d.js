@@ -1120,20 +1120,6 @@ const roadHeight = roadTop - bottomY;
         const roadCenter = (roadTop + bottomY) / 2;
         const roadSpan = worldWidth * 3.4;
 
-        // Dark foundation is visible as a thin lower edge, giving the street slab thickness.
-        const roadFoundation = addBox(
-            environment,
-            roadSpan,
-            roadHeight + 0.12,
-            ROAD_DEPTH + 0.24,
-            mat('#292e32', 0.96, 0.01),
-            0,
-            roadCenter - 0.12,
-            ROAD_CENTER_Z
-        );
-        roadFoundation.castShadow = false;
-        roadFoundation.receiveShadow = true;
-
         const asphalt = asphaltTexture();
         asphalt.wrapS = THREE.RepeatWrapping;
         asphalt.wrapT = THREE.RepeatWrapping;
