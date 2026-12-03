@@ -736,13 +736,13 @@ camera.lookAt(0, 0, 0);
 
             // Normal (not bold) weight — plain, ordinary text.
             const fontWeight = 400;
-            const maxTextWidth = w - 100;
-            const maxTextHeight = h - 100;
+            const maxTextWidth = w - 50;
+            const maxTextHeight = h - 50;
 
             // Start big and shrink only as far as needed to fit the box,
             // so short labels stay large and long ones still fit — but the
             // font is never fixed at one size regardless of content.
-            let fontSize = 220;
+            let fontSize = 300;
             let lines = [];
             while (fontSize > 60) {
                 g.font = `${fontWeight} ${fontSize}px Arial, sans-serif`;
