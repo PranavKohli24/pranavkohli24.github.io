@@ -1384,43 +1384,49 @@ for (let i = 0; i < kerbCount; i++) {
             groundMarkers.push(line);
         }
 
-        // Broken white lane paint, with a restrained highlight and shadow edge.
+        // Broken white lane paint — classic dashed road line, centered where
+        // the player runs, with a believable dash:gap ratio and a faint
+        // emissive kick so it stays readable even in the darker themes.
         const dashShadowMat = new THREE.MeshBasicMaterial({
-            color: '#151a1e', transparent: true, opacity: 0.42, depthWrite: false
+            color: '#10151a', transparent: true, opacity: 0.45, depthWrite: false
         });
         const dashMat = new THREE.MeshStandardMaterial({
-            color: '#d9ddda', roughness: 0.72, metalness: 0.02
+            color: '#f2f3ef',
+            roughness: 0.55,
+            metalness: 0.02,
+            emissive: '#e8e9e2',
+            emissiveIntensity: 0.18
         });
-        const laneMarkingZ = ROAD_CENTER_Z + ROAD_DEPTH * 0.30;
-        for (let i = 0; i < 14; i++) {
-            const x = -roadSpan * 0.48 + i * roadSpan * 0.074;
-            const width = 0.76 + (i % 3) * 0.08;
+        const laneMarkingZ = ROAD_LANE_Z - 0.15;
+        const dashLength = 0.9;
+        const gapLength = 1.3;
+        const unit = dashLength + gapLength;
+        const dashCount = Math.ceil(roadSpan / unit);
+        for (let i = 0; i < dashCount; i++) {
+            const x = -roadSpan / 2 + i * unit + dashLength / 2;
+            const width = dashLength;
             const shadow = addBox(
                 environment,
-                width + 0.05,
+                width + 0.06,
                 0.008,
-                0.024,
+                0.05,
                 dashShadowMat,
                 x,
                 groundY + 0.004,
                 laneMarkingZ
             );
             shadow.castShadow = false;
-            // The key light's shadow normalBias (0.028) is taller than this
-            // decal, so leaving receiveShadow on was letting the road's own
-            // shadow swallow the thin dash, making it blend into the dark
-            // asphalt and effectively vanish.
             shadow.receiveShadow = false;
             shadow.userData.baseX = x;
             groundMarkers.push(shadow);
             const dash = addBox(
                 environment,
                 width,
-                0.006,
-                0.028,
+                0.012,
+                0.07,
                 dashMat,
                 x,
-                groundY + 0.009,
+                groundY + 0.011,
                 laneMarkingZ
             );
             dash.castShadow = false;
