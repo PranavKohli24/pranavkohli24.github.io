@@ -1391,19 +1391,21 @@ for (let i = 0; i < kerbCount; i++) {
             color: '#10151a', transparent: true, opacity: 0.45, depthWrite: false
         });
         const dashMat = new THREE.MeshStandardMaterial({
-            color: '#f2f3ef',
-            roughness: 0.55,
-            metalness: 0.02,
-            emissive: '#e8e9e2',
-            emissiveIntensity: 0.18
+            color: '#c7cac5',
+            roughness: 0.78,
+            metalness: 0.02
         });
         const laneMarkingZ = ROAD_LANE_Z - 0.15;
         const dashLength = 0.9;
         const gapLength = 1.3;
         const unit = dashLength + gapLength;
-        const dashCount = Math.ceil(roadSpan / unit);
+        // Must match the wrap window in updateWorldMotion (layout.worldWidth * 3),
+        // not roadSpan — tiling across a wider span than the wrap window causes
+        // dashes to fold back onto each other's positions once scrolled.
+        const markingSpan = layout.worldWidth * 3;
+        const dashCount = Math.ceil(markingSpan / unit);
         for (let i = 0; i < dashCount; i++) {
-            const x = -roadSpan / 2 + i * unit + dashLength / 2;
+        const x = -markingSpan / 2 + i * unit + dashLength / 2;
             const width = dashLength;
             const shadow = addBox(
                 environment,
