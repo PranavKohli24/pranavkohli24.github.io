@@ -253,11 +253,13 @@ camera.lookAt(0, 0, 0);
                 const styles = {
                     amazon: '#f5f5f2', meta: '#62a9ff', nvidia: '#8bd34b',
                     openai: '#f3f5f7', netflix: '#e34b50', github: '#f0f0ed',
-                    apple: '#f0f0ed'
+                    apple: '#f0f0ed', uber: '#f0f0ed', tesla: '#f0f0ed',
+                    zomato: '#e23744', swiggy: '#fc8019'
                 };
                 const displayNames = {
                     amazon: 'amazon', meta: 'Meta', nvidia: 'NVIDIA',
-                    openai: 'OpenAI', netflix: 'Netflix', apple: 'Apple'
+                    openai: 'OpenAI', netflix: 'Netflix', uber: 'Uber',
+                    tesla: 'TESLA', zomato: 'zomato', swiggy: 'Swiggy'
                 };
                 g.fillStyle = styles[label] || '#f3f5f7';
                 const display = label === 'apple' ? '' : (displayNames[label] || name);
@@ -284,7 +286,40 @@ camera.lookAt(0, 0, 0);
                 }  else if (label === 'nvidia') {
                     g.fillStyle = '#8bd34b';
                     g.fillRect(w * 0.16, h * 0.34, 18, 72);
-                } else if (label === 'apple') {
+                } else if (label === 'uber') {
+                    // clean black-on-white wordmark, tight letter spacing
+                    g.fillStyle = '#101923';
+                    g.fillRect(0, 0, w, h);
+                    g.fillStyle = '#f7f7f5';
+                    g.font = '700 150px Arial, sans-serif';
+                    g.fillText('Uber', w / 2, h * 0.5, w * 0.8);
+                } else if (label === 'tesla') {
+                    // stylized "T" shield mark above the wordmark
+                    g.fillStyle = '#e82127';
+                    const tx = w / 2, ty = h * 0.4, s = 70;
+                    g.beginPath();
+                    g.moveTo(tx - s, ty - s * 0.5);
+                    g.lineTo(tx + s, ty - s * 0.5);
+                    g.lineTo(tx + s * 0.35, ty - s * 0.5);
+                    g.lineTo(tx + s * 0.35, ty + s * 0.9);
+                    g.lineTo(tx - s * 0.35, ty + s * 0.9);
+                    g.lineTo(tx - s * 0.35, ty - s * 0.5);
+                    g.closePath();
+                    g.fill();
+                } else if (label === 'zomato') {
+                    g.fillStyle = '#1c1c1c';
+                    g.fillRect(0, 0, w, h);
+                    g.fillStyle = '#e23744';
+                    g.font = '800 140px Arial, sans-serif';
+                    g.fillText('zomato', w / 2, h * 0.5, w * 0.85);
+                } else if (label === 'swiggy') {
+                    g.fillStyle = '#1c1c1c';
+                    g.fillRect(0, 0, w, h);
+                    g.fillStyle = '#fc8019';
+                    g.font = '800 140px Arial, sans-serif';
+                    g.fillText('Swiggy', w / 2, h * 0.5, w * 0.85);
+                }
+                else if (label === 'apple') {
                     const ax = w / 2, ay = h * 0.52, s = 90;
                     g.fillStyle = '#f0f0ed';
                     g.beginPath();
