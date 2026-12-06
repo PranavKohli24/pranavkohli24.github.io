@@ -1679,18 +1679,18 @@ for (let i = 0; i < kerbCount; i++) {
         // the face — the cap now sits just outside the head radius (0.255)
         // rather than noticeably wider than it, with smaller, tighter curls.
         const cap = mesh(new THREE.SphereGeometry(0.255, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.56),
-            hair, headGroup, { x: -0.02, y: 0.09, z: -0.015 });
-        cap.scale.set(0.96, 0.8, 0.9);
+            hair, headGroup, { x: -0.02, y: 0.085, z: -0.015 });
+        cap.scale.set(0.9, 0.74, 0.86);
         const curls = [
-            [-0.145, 0.135, 0.07, 0.075], [-0.05, 0.235, 0.045, 0.08],
-            [0.065, 0.225, 0.052, 0.072], [0.16, 0.175, 0.022, 0.06],
-            [-0.19, 0.05, 0.09, 0.064], [-0.175, -0.035, 0.052, 0.052]
+            [-0.135, 0.13, 0.065, 0.062], [-0.045, 0.22, 0.04, 0.066],
+            [0.06, 0.21, 0.048, 0.06], [0.145, 0.165, 0.02, 0.05],
+            [-0.175, 0.045, 0.082, 0.052], [-0.16, -0.03, 0.048, 0.044]
         ];
         curls.forEach((c, i) => {
             const curl = mesh(new THREE.SphereGeometry(c[3], 12, 10),
                 i % 2 ? hairHighlight : hair, headGroup,
                 { x: c[0], y: c[1], z: c[2] });
-            curl.scale.set(1.12, 0.78, 0.9);
+            curl.scale.set(1.08, 0.76, 0.88);
         });
 
         // Articulated legs and arms. Upper/lower segments animate independently.
