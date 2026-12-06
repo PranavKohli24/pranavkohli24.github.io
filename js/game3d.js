@@ -1115,6 +1115,8 @@ camera.lookAt(0, 0, 0);
 
         // Mid-distance offices carry the company signs, spaced across the level.
         // Every round scrolls through this same campus rather than a static wallpaper.
+        // Mid-distance offices carry the company signs, spaced across the level.
+        // Every round scrolls through this same campus rather than a static wallpaper.
         const companies = [
             { brand: 'google', w: 3.7, h: 4.6, style: 'glass', tint: '#9eacb7' },
             { brand: 'amazon', w: 4.0, h: 4.0, style: 'concrete', tint: '#b6b1a8' },
@@ -1122,10 +1124,23 @@ camera.lookAt(0, 0, 0);
             { brand: 'nvidia', w: 3.85, h: 4.25, style: 'glass', tint: '#9ba9b0' },
             { brand: 'openai', w: 4.0, h: 4.65, style: 'concrete', tint: '#b4b7b5' },
             { brand: 'netflix', w: 3.6, h: 3.9, style: 'glass', tint: '#a2a8b2' },
-            { brand: 'apple', w: 3.5, h: 4.3, style: 'glass', tint: '#9daab5' }
+            { brand: 'apple', w: 3.5, h: 4.3, style: 'glass', tint: '#9daab5' },
+            { brand: 'uber', w: 3.6, h: 4.1, style: 'glass', tint: '#9aa0a6' },
+            { brand: 'tesla', w: 3.7, h: 4.35, style: 'concrete', tint: '#a8acae' },
+            { brand: 'zomato', w: 3.5, h: 3.95, style: 'glass', tint: '#9eaab2' },
+            { brand: 'swiggy', w: 3.6, h: 4.05, style: 'glass', tint: '#9ca8ae' }
         ];
+
+        // Companies previously spaced across `span` (originally sized for 7
+        // buildings). With more brands added, stretch a dedicated span for this
+        // loop only, so per-building spacing stays identical to the original —
+        // it must NOT touch `span` itself, since the far-building skyline loop
+        // above still relies on that value.
+        const ORIGINAL_COMPANY_COUNT = 7;
+        const companySpan = span * (companies.length / ORIGINAL_COMPANY_COUNT);
+
         companies.forEach((building, i) => {
-            const x = -span / 2 + (i + 0.5) * span / companies.length;
+            const x = -companySpan / 2 + (i + 0.5) * companySpan / companies.length;
             const office = addOfficeBuilding(
                 environment,
                 x,
@@ -1135,7 +1150,7 @@ camera.lookAt(0, 0, 0);
                 -4.5 - (i % 3) * 0.25,
                 { ...building, depth: 1.25 }
             );
-            addSceneryTrack(office, x, span, 0.16);
+            addSceneryTrack(office, x, companySpan, 0.16);
         });
 
         // A handful of trees and planters provide scale, without turning the scene into a park.
