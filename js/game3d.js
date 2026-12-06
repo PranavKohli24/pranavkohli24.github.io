@@ -1551,7 +1551,7 @@ for (let i = 0; i < kerbCount; i++) {
         if (roadSheenMaterial) roadSheenMaterial.color.set(theme.sheen);
     }
 
-    function createJointedLimb(parent, x, y, z, upperLength, lowerLength, radius, material, shoeMaterial = null, isLeg = false) {
+    function createJointedLimb(parent, x, y, z, upperLength, lowerLength, radius, material, shoeMaterial = null, isLeg = false, lowerMaterial = null) {
         const upper = new THREE.Group();
         upper.position.set(x, y, z);
         parent.add(upper);
@@ -1561,7 +1561,7 @@ for (let i = 0; i < kerbCount; i++) {
         const lower = new THREE.Group();
         lower.position.y = -upperLength;
         upper.add(lower);
-        mesh(new THREE.CapsuleGeometry(radius * 0.84, lowerLength, 5, 12), material,
+        mesh(new THREE.CapsuleGeometry(radius * 0.84, lowerLength, 5, 12), lowerMaterial || material,
             lower, { x: 0, y: -lowerLength * 0.5, z: 0 });
 
         if (isLeg && shoeMaterial) {
@@ -1699,13 +1699,22 @@ for (let i = 0; i < kerbCount; i++) {
         const rightLeg = createJointedLimb(group, 0.13, 0.88, -0.10,
             0.39, 0.43, 0.115, pants, shoes, true);
         const leftArm = createJointedLimb(group, -0.25, 1.72, 0.15,
-            0.39, 0.39, 0.082, shirt, null, false);
+            0.39, 0.39, 0.082, shirt, null, false, skin);
         const rightArm = createJointedLimb(group, 0.23, 1.72, -0.12,
-            0.39, 0.39, 0.082, shirt, null, false);
+            0.39, 0.39, 0.082, shirt, null, false, skin);
 
-        // Shirt cuffs and pant seam details visible from the side.
-        addBox(leftArm.upper, 0.17, 0.07, 0.18, shirtShadow, 0, -0.36, 0.01);
-        addBox(rightArm.upper, 0.17, 0.07, 0.18, shirtShadow, 0, -0.36, 0.01);
+        // Rolled sleeve: two stacked fabric folds, slightly wider than the arm
+        // itself, bunched just above the elbow where the shirt sleeve ends and
+        // bare forearm begins — plus a thin seam ring to sell the rolled edge.
+        for (const arm of [leftArm, rightArm]) {
+            mesh(new THREE.CylinderGeometry(0.098, 0.091, 0.085, 16), shirt,
+                arm.upper, { x: 0, y: -0.325, z: 0 });
+            mesh(new THREE.CylinderGeometry(0.104, 0.098, 0.075, 16), shirtShadow,
+                arm.upper, { x: 0, y: -0.385, z: 0 });
+            const seamRing = mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 20), shirtSeam,
+                arm.upper, { x: 0, y: -0.385, z: 0 });
+            seamRing.rotation.x = Math.PI / 2;
+        }
         addBox(leftLeg.upper, 0.035, 0.58, 0.02, pantsHighlight, 0.08, -0.17, 0.104);
         addBox(rightLeg.upper, 0.035, 0.58, 0.02, pantsHighlight, 0.08, -0.17, -0.09);
 
