@@ -1630,8 +1630,6 @@ for (let i = 0; i < kerbCount; i++) {
         group.add(torso);
         mesh(new THREE.CapsuleGeometry(0.285, 0.59, 7, 16), shirt, torso,
             { x: 0.015, y: 0, z: 0 });
-        mesh(new THREE.CapsuleGeometry(0.245, 0.2, 5, 12), pants, group,
-            { x: -0.005, y: 0.91, z: -0.01 });
 
         // Shirt placket, buttons, chest pocket, hem and collar.
         addBox(torso, 0.035, 0.60, 0.025, shirtShadow, 0.12, -0.015, 0.277);
