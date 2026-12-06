@@ -259,7 +259,7 @@ camera.lookAt(0, 0, 0);
                 const displayNames = {
                     amazon: 'amazon', meta: 'Meta', nvidia: 'NVIDIA',
                     openai: 'OpenAI', netflix: 'Netflix', uber: 'Uber',
-                    tesla: 'TESLA', zomato: 'zomato', swiggy: 'Swiggy'
+                    zomato: 'zomato', swiggy: 'Swiggy'
                 };
                 g.fillStyle = styles[label] || '#f3f5f7';
                 const display = label === 'apple' ? '' : (displayNames[label] || name);
@@ -277,13 +277,7 @@ camera.lookAt(0, 0, 0);
                     g.lineTo(w * 0.73, h * 0.68);
                     g.lineTo(w * 0.7, h * 0.78);
                     g.stroke();
-                } else if (label === 'meta') {
-                    g.strokeStyle = '#62a9ff';
-                    g.lineWidth = 8;
-                    g.beginPath();
-                    g.ellipse(w * 0.23, h * 0.47, 22, 34, -0.25, 0, Math.PI * 2);
-                    g.stroke();
-                }  else if (label === 'nvidia') {
+                } else if (label === 'nvidia') {
                     g.fillStyle = '#8bd34b';
                     g.fillRect(w * 0.16, h * 0.34, 18, 72);
                 } else if (label === 'uber') {
@@ -293,19 +287,6 @@ camera.lookAt(0, 0, 0);
                     g.fillStyle = '#f7f7f5';
                     g.font = '700 150px Arial, sans-serif';
                     g.fillText('Uber', w / 2, h * 0.5, w * 0.8);
-                } else if (label === 'tesla') {
-                    // stylized "T" shield mark above the wordmark
-                    g.fillStyle = '#e82127';
-                    const tx = w / 2, ty = h * 0.4, s = 70;
-                    g.beginPath();
-                    g.moveTo(tx - s, ty - s * 0.5);
-                    g.lineTo(tx + s, ty - s * 0.5);
-                    g.lineTo(tx + s * 0.35, ty - s * 0.5);
-                    g.lineTo(tx + s * 0.35, ty + s * 0.9);
-                    g.lineTo(tx - s * 0.35, ty + s * 0.9);
-                    g.lineTo(tx - s * 0.35, ty - s * 0.5);
-                    g.closePath();
-                    g.fill();
                 } else if (label === 'zomato') {
                     g.fillStyle = '#1c1c1c';
                     g.fillRect(0, 0, w, h);
@@ -1161,7 +1142,6 @@ camera.lookAt(0, 0, 0);
             { brand: 'netflix', w: 3.6, h: 3.9, style: 'glass', tint: '#a2a8b2' },
             { brand: 'apple', w: 3.5, h: 4.3, style: 'glass', tint: '#9daab5' },
             { brand: 'uber', w: 3.6, h: 4.1, style: 'glass', tint: '#9aa0a6' },
-            { brand: 'tesla', w: 3.7, h: 4.35, style: 'concrete', tint: '#a8acae' },
             { brand: 'zomato', w: 3.5, h: 3.95, style: 'glass', tint: '#9eaab2' },
             { brand: 'swiggy', w: 3.6, h: 4.05, style: 'glass', tint: '#9ca8ae' }
         ];
