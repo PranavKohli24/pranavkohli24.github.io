@@ -1569,7 +1569,7 @@ for (let i = 0; i < kerbCount; i++) {
             addBox(lower, 0.39, 0.045, 0.235, mat('#d0ccc4', 0.78), 0.13, -lowerLength - 0.085, 0.018);
             addBox(lower, 0.18, 0.035, 0.24, mat('#8b8b87', 0.75), 0.02, -lowerLength - 0.09, 0.02);
         } else {
-            mesh(new THREE.SphereGeometry(radius * 0.82, 12, 10), mat('#b77c5b', 0.82),
+            mesh(new THREE.SphereGeometry(radius * 1.2, 12, 10), mat('#b77c5b', 0.82),
                 lower, { x: 0.01, y: -lowerLength - 0.04, z: 0.015 });
         }
 
