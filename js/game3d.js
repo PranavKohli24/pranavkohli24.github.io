@@ -1725,11 +1725,6 @@ for (let i = 0; i < kerbCount; i++) {
             addBox(arm.upper, 0.14, 0.018, 0.19, shirtShadow, 0, -0.29, 0.055);
         }
 
-        // Watch on the nearer wrist and visible laces on both shoes.
-        const watchCase = mat('#303b45', 0.28, 0.74);
-        const watchFace = new THREE.MeshBasicMaterial({ color: '#9ed3dc' });
-        addBox(leftArm.lower, 0.15, 0.085, 0.19, watchCase, 0.015, -0.70, 0.07);
-        addBox(leftArm.lower, 0.095, 0.055, 0.012, watchFace, 0.015, -0.70, 0.172);
         for (const leg of [leftLeg, rightLeg]) {
             for (let i = 0; i < 3; i++) {
                 const lace = addBox(leg.lower, 0.13, 0.018, 0.018, mat('#d3d4d1', 0.8),
